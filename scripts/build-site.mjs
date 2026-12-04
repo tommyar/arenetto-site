@@ -26,10 +26,26 @@ function badges(c) {
 
 function head(c, title = c.title, description = c.description, path = c.path, noindex = false) {
   const counterpart = c.lang === 'es' ? path.replace(/^\/es\//, '/') : `/es${path}`;
+  const origin = 'https://arenetto.app';
+  const organization = { '@id': origin + '/#organization' };
+  const website = { '@id': origin + '/#website' };
+  const application = { '@id': origin + '/#arenetto-app' };
+  const storeUrls = [stores.ios, stores.android];
   const schema = {
-    '@context': 'https://schema.org', '@graph': [
-      {'@type': 'Organization', '@id': 'https://arenetto.app/#organization', name:'Arenetto', url:'https://arenetto.app/', logo:'https://arenetto.app/assets/images/app-icon.png', sameAs:social.map(s=>s.url)},
-      {'@type': 'SoftwareApplication', name:'Arenetto', applicationCategory:'MusicApplication', operatingSystem:'iOS, iPadOS, Android', url:'https://arenetto.app/', downloadUrl:[stores.ios,stores.android], image:'https://arenetto.app/assets/images/phone-norteno.jpg', offers:{'@type':'Offer', price:'0', priceCurrency:'USD'}, publisher:{'@id':'https://arenetto.app/#organization'}},
+    '@context': 'https://schema.org',
+    '@graph': [
+      { '@type': 'Organization', ...organization, name: 'Arenetto', url: origin + '/',
+        logo: origin + '/assets/images/app-icon.png', sameAs: social.map(s => s.url) },
+      { '@type': 'WebSite', ...website, name: 'Arenetto', url: origin + '/',
+        inLanguage: ['en', 'es'], publisher: organization },
+      { '@type': 'WebPage', '@id': origin + c.path + '#webpage', url: origin + c.path,
+        name: c.title, description: c.description, inLanguage: c.lang,
+        isPartOf: website, mainEntity: application },
+      { '@type': 'SoftwareApplication', ...application, name: 'Arenetto',
+        applicationCategory: 'MultimediaApplication', operatingSystem: 'iOS, iPadOS, Android, macOS',
+        url: origin + '/', sameAs: storeUrls, downloadUrl: storeUrls,
+        image: origin + '/assets/images/phone-norteno.jpg', isAccessibleForFree: true,
+        offers: { '@type': 'Offer', price: 0, priceCurrency: 'USD' }, publisher: organization },
     ],
   };
   return `<meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><meta name="theme-color" content="#111311"><title>${esc(title)}</title><meta name="description" content="${esc(description)}"><meta name="apple-itunes-app" content="app-id=6791795300">${noindex ? '<meta name="robots" content="noindex">' : `<link rel="canonical" href="https://arenetto.app${path}"><link rel="alternate" hreflang="${c.lang}" href="https://arenetto.app${path}"><link rel="alternate" hreflang="${c.lang==='es'?'en':'es'}" href="https://arenetto.app${counterpart}"><link rel="alternate" hreflang="x-default" href="https://arenetto.app${path.replace(/^\/es\//,'/')}">`}<meta property="og:type" content="website"><meta property="og:title" content="${esc(title)}"><meta property="og:description" content="${esc(description)}"><meta property="og:url" content="https://arenetto.app${path}"><meta property="og:image" content="https://arenetto.app/assets/images/phone-norteno.jpg"><meta name="twitter:card" content="summary_large_image"><meta name="twitter:title" content="${esc(title)}"><meta name="twitter:description" content="${esc(description)}"><meta name="twitter:image" content="https://arenetto.app/assets/images/phone-norteno.jpg"><link rel="icon" href="/assets/images/app-icon.png"><link rel="preload" href="/assets/fonts/cormorant-regular.woff2" as="font" type="font/woff2" crossorigin><link rel="stylesheet" href="/assets/arenetto.css">${path === c.path ? `<script type="application/ld+json">${JSON.stringify(schema)}</script>`:''}`;
@@ -37,7 +53,7 @@ function head(c, title = c.title, description = c.description, path = c.path, no
 
 function header(c, home = true, page = '') {
   const other = page ? `${c.other}${page}/` : c.other;
-  return `<a class="skip-link" href="#main-content">${esc(c.skip)}</a><header class="site-header"><div class="container header-inner"><a class="wordmark" href="${c.path}" aria-label="Arenetto"><span class="brand-symbol" aria-hidden="true">✣</span> ARENETTO</a><nav class="main-nav" aria-label="${esc(c.navLabel)}"><a href="${home?'':c.path}#instrument">${esc(c.nav[0])}</a><a href="${home?'':c.path}#sessions">${esc(c.nav[1])}</a><a href="${home?'':c.path}#questions">${esc(c.nav[2])}</a></nav><div class="header-actions"><a class="language-link" href="${other}" lang="${c.lang === 'es' ? 'en' : 'es'}">${esc(c.otherLabel)}</a><a class="button button-small" href="${home?'':c.path}#download">${esc(c.download)} ${arrow}</a></div></div></header>`;
+  return `<a class="skip-link" href="#main-content">${esc(c.skip)}</a><header class="site-header"><div class="container header-inner"><a class="wordmark" href="${c.path}" aria-label="Arenetto"><span class="brand-symbol" aria-hidden="true">✣</span> ARENETTO</a><nav class="main-nav" aria-label="${esc(c.navLabel)}"><a href="${home?'':c.path}#instrument">${esc(c.nav[0])}</a><a href="${home?'':c.path}#practice">${esc(c.practice.link)}</a><a href="${home?'':c.path}#sessions">${esc(c.nav[1])}</a><a href="${home?'':c.path}#questions">${esc(c.nav[2])}</a></nav><div class="header-actions"><a class="language-link" href="${other}" lang="${c.lang === 'es' ? 'en' : 'es'}">${esc(c.otherLabel)}</a><a class="button button-small" href="${home?'':c.path}#download">${esc(c.download)} ${arrow}</a></div></div></header>`;
 }
 
 function footer(c) {
@@ -62,6 +78,10 @@ function homepage(c) {
   <section class="instrument-section section" id="instrument"><div class="container"><div class="section-heading"><div><p class="eyebrow">${esc(c.instrumentEye)}</p><h2>${heading(c.instrumentTitle)}</h2></div><p>${esc(c.instrumentIntro)}</p></div><div class="family-tabs" role="group" aria-label="${esc(c.familyLabel)}" hidden><button id="tab-norteno" class="family-tab" aria-pressed="true" aria-controls="family-norteno" data-family="norteno">Norteño</button><button id="tab-vallenato" class="family-tab" aria-pressed="false" aria-controls="family-vallenato" data-family="vallenato">Vallenato</button></div>${family(c,'norteno')}${family(c,'vallenato')}</div></section>
   <section class="playing-section section"><div class="container"><div class="section-heading"><div><p class="eyebrow">${esc(c.playingEye)}</p><h2>${heading(c.playingTitle)}</h2></div></div><div class="playing-grid">${c.playing.map((p,i)=>`<article><span class="step-number">0${i+1}</span><h3>${esc(p.title)}</h3><p>${esc(p.text)}</p></article>`).join('')}</div></div></section>
   <section class="tablet-section section"><div class="container tablet-grid"><div class="tablet-copy"><p class="eyebrow">${esc(c.tabletEye)}</p><h2>${heading(c.tabletTitle)}</h2><p>${esc(c.tabletText)}</p><ul class="feature-list"><li>${esc(c.labels)}</li><li>${esc(c.layouts)}</li><li>${esc(c.tabletPresets)}</li></ul></div><figure class="tablet-visual">${image('tablet-norteno.jpg',c.tabletAlt,1400,965,'loading="lazy"')}<figcaption>${esc(c.tabletCaption)}</figcaption></figure></div></section>
+  <section class="playing-section section" id="practice" aria-labelledby="practice-title"><div class="container">
+    <div class="section-heading"><h2 id="practice-title">${esc(c.practice.title)}</h2><p>${esc(c.practice.intro)}</p></div>
+    <div class="playing-grid practice-grid">${c.practice.steps.map(step => `<article><h3>${esc(step.title)}</h3><p>${esc(step.text)}</p></article>`).join('')}</div>
+  </div></section>
   <section class="sessions-section section" id="sessions"><div class="container"><div class="section-heading"><div><p class="eyebrow">${esc(c.sessionsEye)}</p><h2>${heading(c.sessionsTitle)}</h2></div><p>${esc(c.sessionsText)}</p></div><div class="sessions-grid">${performances.map((v,i)=>`<article class="session-card"><a class="session-poster" href="https://www.youtube.com/shorts/${v.id}" target="_blank" rel="noopener noreferrer" data-video="${v.id}" data-video-title="${esc(v.title)}" aria-label="${esc(c.playVideo)} ${esc(v.title)}">${image(v.image, `${v.title} — ${v.creator}`,600,1067,'loading="lazy"')}<span class="session-tag">${esc(v.genre)}</span><span class="play-circle">${play}</span><span class="session-index">0${i+1}</span></a><div class="session-caption"><div><h3>${esc(v.title)}</h3><p>${esc(v.creator)}</p></div><a href="https://www.youtube.com/shorts/${v.id}" target="_blank" rel="noopener noreferrer" aria-label="${esc(c.youtube)}: ${esc(v.title)}">${arrow}</a></div></article>`).join('')}</div><div class="social-row"><p>${esc(c.socialInvite)}</p><div aria-label="${esc(c.socialHeading)}">${social.map(s=>`<a href="${s.url}" target="_blank" rel="noopener noreferrer">${s.name} ${arrow}</a>`).join('')}</div></div></div></section>
   <section class="reviews-section section" id="reviews"><div class="container"><div class="section-heading"><div><p class="eyebrow">${esc(c.reviewEye)}</p><h2>${heading(c.reviewTitle)}</h2></div><p>${esc(c.reviewText)}</p></div><div class="reviews-grid">${reviews.map(r=>review(c,r)).join('')}</div><p class="review-disclaimer">${esc(c.reviewDisclaimer)}</p></div></section>
   <section class="privacy-section"><div class="container"><h2>${esc(c.privacyTitle)}</h2><div class="privacy-grid">${c.privacyItems.map((p,i)=>`<div><span class="privacy-icon" aria-hidden="true">${['◌','↗','⌁'][i]}</span><h3>${esc(p[0])}</h3><p>${esc(p[1])}</p></div>`).join('')}</div></div></section>
@@ -99,9 +119,9 @@ function save(path, c, body, options = {}) {
 
 for (const c of Object.values(copy)) {
   save(c.path,c,homepage(c));
-  for (const page of ['privacy','terms','support']) save(`${c.path}${page}/`,c,policy(c,page),{title:`Arenetto — ${c.pageNames[page]}`});
-  save(`${c.path}download/`,c,downloadPage(c),{title:`Arenetto — ${c.download}`,downloadSource:'download'});
+  for (const page of ['privacy','terms','support']) save(`${c.path}${page}/`,c,policy(c,page),{title:`Arenetto — ${c.pageNames[page]}`,description:c.pageDescriptions[page]});
+  save(`${c.path}download/`,c,downloadPage(c),{title:`Arenetto — ${c.download}`,description:c.pageDescriptions.download,downloadSource:'download'});
 }
-for (const source of ['instagram','facebook','youtube','tiktok']) save(`/${source}/`,copy.en,downloadPage(copy.en,source),{title:`Arenetto — ${source}`,downloadSource:source});
+for (const source of ['instagram','facebook','youtube','tiktok']) save(`/${source}/`,copy.en,downloadPage(copy.en,source),{title:`Arenetto — ${source}`,description:copy.en.pageDescriptions.download,downloadSource:source});
 save('404.html',copy.en,`${header(copy.en,false)}<main class="standalone-download container" id="main-content"><p class="eyebrow">404 / ARENETTO</p><h1>${esc(copy.en.notFound)}</h1><p>${esc(copy.en.notFoundText)}</p><a class="button" href="/">${esc(copy.en.home)} ${arrow}</a></main>${footer(copy.en)}`,{title:'Arenetto — Page not found',noindex:true});
 console.log('Built 15 static bilingual documents from the new presentation.');

@@ -1,0 +1,22 @@
+{
+  "brand": "Arenetto",
+  "aliases": ["Arenetto Accordion", "Arenetto Acordeón"],
+  "domain": "arenetto.app",
+  "description": "Arenetto is a free, ad-free virtual accordion for Norteño and Vallenato. Its mobile apps offer diatonic buttons, piano keys, and guided practice for selected accordion song passages.",
+  "market": "US",
+  "markets": ["MX", "CO", "US"],
+  "devtool": false,
+  "competitors": {
+    "Mezquite Diatonic Accordion": {"aliases": ["Mezquite Acordeón Diatónico", "Mezquite Accordion"]},
+    "Mezquite Piano Accordion": {"aliases": ["Mezquite Acordeón Piano"]},
+    "Accordion Cassoto Diatonic": {"aliases": ["Acordeón Cassoto Diatónico", "Casoto Acordeón Diatónico", "Cassoto Diatonic", "Acordeón Cassoto", "Accordion Cassoto"]},
+    "Accordion Piano Cassoto": {"aliases": ["Accordion Piano Cassoto Game", "Acordeón Piano Cassoto"]},
+    "Melodeon (Egert)": {"aliases": ["Melodeon (Button Accordion)", "Melodeon / Accordion App"]},
+    "Hohner SqueezeBox": {"domain": "appcordions.com", "aliases": ["Hohner Squeezebox Pro", "Hohner Piano SqueezeBox", "Hohner Piano Accordion"]},
+    "Simple Accordion": {},
+    "AccoDrive": {},
+    "Acordeón 360": {},
+    "Academia Vallenata Online": {"domain": "academiavallenataonline.com"},
+    "Vallenato Master": {"domain": "vallenatomaster.com", "aliases": ["Vallenato Máster"]}
+  }
+}

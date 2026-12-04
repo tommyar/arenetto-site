@@ -28,6 +28,12 @@ English/Spanish alternate URLs, source-faithful policy text, JSON-LD, font
 licenses, campaign attribution, no-JavaScript fallbacks, family selection,
 video lifecycle and device-aware download behavior.
 
+## Search and AI discovery
+
+Use [the OpenAEO workflow](docs/aeo/README.md) to crawl the live site, rerun the
+English and Spanish prompts and check public copy against released product
+contracts. Keep answer captures and private console exports outside this checkout.
+
 ## Preview
 
 ```sh
@@ -76,9 +82,7 @@ See `docs/rebuild-2026-10-02.md` for asset sources, evidence and open content ne
 
 The previous site was frozen before replacement. The backup has a complete Git
 bundle and a working-tree archive; retired presentation assets are recoverable
-there. This rebuild is a local review candidate, not a live publication.
-
-**Do not push to `main` until the new design is approved.** A push triggers the
+there. **Do not push to `main` until the new design is approved.** A push triggers the
 existing GitHub Pages publication workflow. After approval, verify the published
 English/Spanish pages, legal/download routes and assets as a distinct deployment
 check; a local screenshot is not proof of a successful public deployment.

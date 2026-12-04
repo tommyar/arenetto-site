@@ -139,14 +139,28 @@ def main():
                 url_path = "/download/"
             require(canonicals == [HOST + url_path], f"unexpected canonical: {route}")
             alternates = [a for a in document.attrs("link") if a.get("rel") == "alternate"]
-            require({a.get("hreflang") for a in alternates} == {"en", "es", "x-default"}, f"missing bilingual alternates: {route}")
+            english_path = url_path.removeprefix("/es") if lang == "es" else url_path
+            expected_alternates = {"en": HOST + english_path, "es": HOST + "/es" + english_path,
+                                   "x-default": HOST + english_path}
+            require(len(alternates) == 3 and {a.get("hreflang"): a.get("href") for a in alternates}
+                    == expected_alternates, f"unexpected bilingual alternates: {route}")
 
         if route in ("index.html", "es/index.html"):
             require(len(document.jsonld) == 1, f"missing homepage schema: {route}")
             graph = document.jsonld[0].get("@graph", []) if document.jsonld else []
             app = next((x for x in graph if x.get("@type") == "SoftwareApplication"), {})
-            require(app.get("downloadUrl") == [IOS, ANDROID], f"wrong schema store links: {route}")
+            app_id = {"@id": HOST + "/#arenetto-app"}
+            require(app.get("@id") == app_id["@id"], f"wrong application entity: {route}")
+            require(app.get("downloadUrl") == app.get("sameAs") == [IOS, ANDROID], f"wrong schema store links: {route}")
+            require(app.get("isAccessibleForFree") is True and app.get("offers", {}).get("price") == 0,
+                    f"wrong free app offer: {route}")
+            page = next((x for x in graph if x.get("@type") == "WebPage"), {})
+            require(page.get("mainEntity") == app_id and page.get("inLanguage") == lang and page.get("url") == HOST + url_path,
+                    f"wrong localized page entity: {route}")
             require("aggregateRating" not in app, f"unverified aggregate rating: {route}")
+            require(any(a.get("id") == "practice" and "hidden" not in a for a in document.attrs("section")),
+                    f"missing static practice section: {route}")
+            require(any(a.get("href") == "#practice" for a in document.attrs("a")), f"practice navigation missing: {route}")
             videos = [a for tag, a in document.elements if "data-video" in a]
             require(len(videos) == 6 and all("href" in a for a in videos), f"video no-JS fallback missing: {route}")
             presentation = (ROOT / "assets/arenetto.js").read_text()

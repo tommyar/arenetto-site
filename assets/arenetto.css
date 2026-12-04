@@ -202,3 +202,6 @@ figcaption{font-size:10px;color:var(--muted)}
 @media(max-width:370px){:root{--gutter:18px}.wordmark{font-size:15px}.brand-symbol{display:none}.header-actions{gap:10px}.hero h1{font-size:56px}.button-small{font-size:9px}.store-badges{gap:10px}.hero-facts strong{font-size:10px}}
 @media(prefers-reduced-motion:reduce){html{scroll-behavior:auto}*,*::before,*::after{animation:none!important;transition:none!important}.instrument-frame{transform:none}}
 @media print{body{background:white;color:black}.site-header,.site-footer,.store-badges,.text-button,.video-dialog,.download-section{display:none}.section{padding-block:30px}.hero-grid{display:block}.hero h1{color:black;font-size:54px}.hero-instrument{width:70%;margin:30px auto}.hero-facts{border-color:#aaa}.family-panel[hidden]{display:block!important}h2 em,h1 em{color:inherit}.session-poster{height:150px}.privacy-grid,.playing-grid{display:block}}
+
+.practice-grid h3{margin-top:0}
+@media(max-width:600px){.practice-grid article{display:block}.practice-grid p{margin-top:8px}}
