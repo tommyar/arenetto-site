@@ -106,9 +106,9 @@ function aboutPage(c) {
   return `${header(c, false, 'about')}<main class="about-page container" id="main-content" tabindex="-1">
     <article class="about-profile" aria-labelledby="about-title">
       <h1 id="about-title">${esc(c.about.heading)}</h1>
-      ${c.about.paragraphs.map(paragraph => `<p>${esc(paragraph)}</p>`).join('\n      ')}
-      <p class="about-signature">— ${esc(creator)}</p>
-      <a class="about-linkedin" href="${esc(creatorLinkedIn)}">LinkedIn</a>
+      ${c.about.paragraphs.map((paragraph, i) => `<p>${i === 0 ? esc(paragraph).replace(esc(creator), `<a class="about-name" href="${esc(creatorLinkedIn)}">${esc(creator)}</a>`) : esc(paragraph)}</p>`).join('\n      ')}
+      <p class="about-signature">— <a href="${esc(creatorLinkedIn)}">${esc(creator)}</a></p>
+      <a class="about-contact" href="mailto:support@arenetto.app">${c.lang === 'es' ? 'Contacto' : 'Contact'}</a>
     </article>
   </main>${footer(c, 'about')}`;
 }

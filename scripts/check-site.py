@@ -174,13 +174,18 @@ def main():
             require("aggregateRating" not in app, f"unverified aggregate rating: {route}")
 
         profile_links = [a for a in document.attrs("a") if a.get("href") == CREATOR_LINKEDIN]
-        require(len(profile_links) == int(is_about), f"expected the creator link only on About: {route}")
+        require(len(profile_links) == 2 * int(is_about), f"expected two creator links only on About: {route}")
 
         if is_about:
-            require(bool(re.search(r'<p class="about-signature">[^<]+</p>\s*'
-                                   r'<a class="about-linkedin" href="' + re.escape(CREATOR_LINKEDIN)
-                                   + r'">LinkedIn</a>', path.read_text())),
-                    f"LinkedIn link must immediately follow the signature: {route}")
+            contact_label = "Contacto" if lang == "es" else "Contact"
+            require(bool(re.search(r'<p>(?:I’m|Soy) <a class="about-name" href="'
+                                   + re.escape(CREATOR_LINKEDIN) + r'">Tomás Arenas</a>,', path.read_text())),
+                    f"About introduction must link the creator name: {route}")
+            require(bool(re.search(r'<p class="about-signature">— <a href="' + re.escape(CREATOR_LINKEDIN)
+                                   + r'">Tomás Arenas</a></p>\s*'
+                                   + r'<a class="about-contact" href="mailto:support@arenetto\.app">'
+                                   + contact_label + r'</a>', path.read_text())),
+                    f"About signature or contact link is incorrect: {route}")
             counterpart = "/about/" if lang == "es" else "/es/about/"
             require([a.get("href") for a in document.attrs("a") if "lang" in a] == [counterpart, counterpart],
                     f"About language switch must stay on About: {route}")
