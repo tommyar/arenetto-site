@@ -11,11 +11,12 @@ import xml.etree.ElementTree as ET
 
 ROOT = Path(__file__).resolve().parents[1]
 HOST = "https://arenetto.app"
+CREATOR_LINKEDIN = "https://www.linkedin.com/in/tomas-arenas-reyes/en"
 IOS = "https://apps.apple.com/us/app/arenetto/id6791795300"
 ANDROID = "https://play.google.com/store/apps/details?id=com.tomasarenas.arenetto"
 CAMPAIGNS = {"instagram": "Instagram", "facebook": "Facebook", "youtube": "YouTube", "tiktok": "TikTok"}
 PUBLIC = [f"{prefix}{page}" for prefix in ("", "es/") for page in
-          ("index.html", "download/index.html", "privacy/index.html", "terms/index.html", "support/index.html")]
+          ("index.html", "about/index.html", "download/index.html", "privacy/index.html", "terms/index.html", "support/index.html")]
 ROUTES = PUBLIC + [f"{source}/index.html" for source in CAMPAIGNS] + ["404.html"]
 
 
@@ -96,7 +97,11 @@ def main():
         require(len(document.attrs("h1")) == 1, f"expected one h1: {route}")
         require(len(document.attrs("title")) == 1, f"expected one title: {route}")
         require(bool(meta.get("description")) and "viewport" in meta, f"missing page metadata: {route}")
-        require(meta.get("apple-itunes-app") == "app-id=6791795300", f"wrong Smart App Banner: {route}")
+        is_about = route in ("about/index.html", "es/about/index.html")
+        banner = None if is_about else "app-id=6791795300"
+        require(meta.get("apple-itunes-app") == banner, f"wrong Smart App Banner: {route}")
+        about_path = "/es/about/" if lang == "es" else "/about/"
+        require(any(a.get("href") == about_path for a in document.attrs("a")), f"missing About link: {route}")
         ids = [a["id"] for _, a in document.elements if "id" in a]
         require(len(ids) == len(set(ids)), f"duplicate element ids: {route}")
         require("main-content" in ids, f"missing skip-link target: {route}")
@@ -145,8 +150,9 @@ def main():
             require(len(alternates) == 3 and {a.get("hreflang"): a.get("href") for a in alternates}
                     == expected_alternates, f"unexpected bilingual alternates: {route}")
 
-        if route in ("index.html", "es/index.html"):
-            require(len(document.jsonld) == 1, f"missing homepage schema: {route}")
+        is_home = route in ("index.html", "es/index.html")
+        if is_home or is_about:
+            require(len(document.jsonld) == 1, f"expected one schema graph: {route}")
             graph = document.jsonld[0].get("@graph", []) if document.jsonld else []
             app = next((x for x in graph if x.get("@type") == "SoftwareApplication"), {})
             app_id = {"@id": HOST + "/#arenetto-app"}
@@ -154,10 +160,39 @@ def main():
             require(app.get("downloadUrl") == app.get("sameAs") == [IOS, ANDROID], f"wrong schema store links: {route}")
             require(app.get("isAccessibleForFree") is True and app.get("offers", {}).get("price") == 0,
                     f"wrong free app offer: {route}")
-            page = next((x for x in graph if x.get("@type") == "WebPage"), {})
-            require(page.get("mainEntity") == app_id and page.get("inLanguage") == lang and page.get("url") == HOST + url_path,
+            person = [node for node in graph if node.get("@type") == "Person"]
+            person_id = {"@id": HOST + "/#tomas-arenas"}
+            require(person == [{"@type": "Person", **person_id, "name": "Tomás Arenas",
+                                "url": HOST + "/about/", "sameAs": [CREATOR_LINKEDIN]}]
+                    and app.get("creator") == person_id, f"wrong creator entity: {route}")
+            page_type = "AboutPage" if is_about else "WebPage"
+            page = next((node for node in graph if node.get("@type") == page_type), {})
+            require(page.get("mainEntity") == (person_id if is_about else app_id)
+                    and page.get("inLanguage") == lang and page.get("url") == HOST + url_path
+                    and page.get("@id") == HOST + url_path + "#webpage",
                     f"wrong localized page entity: {route}")
             require("aggregateRating" not in app, f"unverified aggregate rating: {route}")
+
+        profile_links = [a for a in document.attrs("a") if a.get("href") == CREATOR_LINKEDIN]
+        require(len(profile_links) == int(is_about), f"expected the creator link only on About: {route}")
+
+        if is_about:
+            require(bool(re.search(r'<p class="about-signature">[^<]+</p>\s*'
+                                   r'<a class="about-linkedin" href="' + re.escape(CREATOR_LINKEDIN)
+                                   + r'">LinkedIn</a>', path.read_text())),
+                    f"LinkedIn link must immediately follow the signature: {route}")
+            counterpart = "/about/" if lang == "es" else "/es/about/"
+            require([a.get("href") for a in document.attrs("a") if "lang" in a] == [counterpart, counterpart],
+                    f"About language switch must stay on About: {route}")
+            require(not meta.get("robots") and meta.get("og:url") == HOST + url_path
+                    and meta.get("og:title") == page.get("name")
+                    and meta.get("og:description") == page.get("description") == meta.get("description"),
+                    f"wrong About indexing or share metadata: {route}")
+            require(len(document.attrs("article")) == 1 and len(document.attrs("p")) == 5
+                    and not any(a.get("src") for a in document.attrs("script")) and not document.attrs("img"),
+                    f"expected a complete, text-only static biography: {route}")
+
+        if is_home:
             require(any(a.get("id") == "practice" and "hidden" not in a for a in document.attrs("section")),
                     f"missing static practice section: {route}")
             require(any(a.get("href") == "#practice" for a in document.attrs("a")), f"practice navigation missing: {route}")

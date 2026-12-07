@@ -55,9 +55,23 @@ export const reviews = [
   },
 ];
 
+export const creator = 'Tomás Arenas';
+export const creatorLinkedIn = 'https://www.linkedin.com/in/tomas-arenas-reyes/en';
+
 export const copy = {
   en: {
     lang: 'en', path: '/', other: '/es/', otherLabel: 'Español',
+    about: {
+      heading: 'Behind Arenetto',
+      title: 'Behind Arenetto — Tomás Arenas',
+      description: 'The story behind Arenetto, an independent digital diatonic accordion developed by firmware engineer and accordionist Tomás Arenas.',
+      paragraphs: [
+        'I’m Tomás Arenas, an accordion player from Mexico. I’ve played in Norteño bands, and I work professionally as a firmware engineer.',
+        'Playing the accordion has influenced many of the decisions I’ve made while developing Arenetto, from the spacing between the buttons to the response of each note, the bellows control and the sound of each register.',
+        'My work in embedded systems has given me the technical background to explore these details and rethink how an accordion can be played on a touchscreen.',
+        'Arenetto is an independent project that I continue to develop, experiment with and improve.',
+      ],
+    },
     title: 'Arenetto | Free Accordion App for Playing and Practice',
     description: 'Play Norteño and Vallenato on iPhone, iPad and Android. Practice accordion songs with on-screen guides on diatonic buttons or piano keys. Free and ad-free.',
     skip: 'Skip to content', navLabel: 'Main navigation', nav: ['The instrument', 'In the hands of players', 'Questions'], menu: 'Open navigation', download: 'Get Arenetto',
@@ -124,6 +138,17 @@ export const copy = {
   },
   es: {
     lang: 'es', path: '/es/', other: '/', otherLabel: 'English',
+    about: {
+      heading: 'Detrás de Arenetto',
+      title: 'Detrás de Arenetto — Tomás Arenas',
+      description: 'La historia detrás de Arenetto, un acordeón diatónico digital desarrollado de forma independiente por el ingeniero y acordeonista Tomás Arenas.',
+      paragraphs: [
+        'Soy Tomás Arenas, acordeonista mexicano. He tocado en grupos norteños y actualmente trabajo como ingeniero de firmware y sistemas embebidos.',
+        'Mi experiencia como acordeonista ha influido en muchas de las decisiones que he tomado durante el desarrollo de Arenetto, desde la separación entre los botones hasta la respuesta de las notas, el manejo del fuelle y el sonido de cada registro.',
+        'Mi trabajo como ingeniero me ha dado las herramientas para experimentar con estos detalles y explorar cómo se puede tocar el acordeón en una pantalla.',
+        'Arenetto es un proyecto independiente en el que sigo trabajando.',
+      ],
+    },
     title: 'Arenetto | App de acordeón gratis para tocar y practicar',
     description: 'Toca norteño y vallenato en iPhone, iPad y Android. Practica canciones de acordeón con guías en pantalla, en botones o teclas de piano. Gratis y sin anuncios.',
     skip: 'Saltar al contenido', navLabel: 'Navegación principal', nav: ['El instrumento', 'En manos de quienes tocan', 'Preguntas'], menu: 'Abrir navegación', download: 'Descarga Arenetto',

@@ -23,7 +23,7 @@ generated `index.html` files directly; regenerate them from their content and
 templates. `content/legal.json` preserves the published policy and support text;
 changes to that text require their own deliberate review.
 
-The checks cover all 15 route documents, local assets/anchors, metadata,
+The checks cover all 17 route documents, local assets/anchors, metadata,
 English/Spanish alternate URLs, source-faithful policy text, JSON-LD, font
 licenses, campaign attribution, no-JavaScript fallbacks, family selection,
 video lifecycle and device-aware download behavior.
@@ -67,6 +67,7 @@ See `docs/rebuild-2026-10-02.md` for asset sources, evidence and open content ne
 ## Preserved public infrastructure
 
 - `CNAME` remains `arenetto.app`; GitHub Pages publishes `main` from the root.
+- `/about/` and `/es/about/` contain the bilingual profile of Arenetto’s creator.
 - English and Spanish `/privacy/`, `/terms/` and `/support/` retain their policy
   text and addresses. Privacy's website-only statement/effective date are updated
   to disclose the optional external player; the app's privacy promises are unchanged.

@@ -1,6 +1,6 @@
 import { mkdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { resolve } from 'node:path';
-import { copy, stores, social, performances, reviews } from '../content/site.mjs';
+import { copy, creator, creatorLinkedIn, stores, social, performances, reviews } from '../content/site.mjs';
 
 const root = resolve(import.meta.dirname, '..');
 const legal = JSON.parse(readFileSync(resolve(root, 'content/legal.json'), 'utf8'));
@@ -24,12 +24,12 @@ function badges(c) {
   return `<div class="store-badges"><a data-store="ios" href="${stores.ios}" aria-label="${esc(c.iosLabel)}">${image('app-store-badge.svg', c.iosLabel, 120, 40)}</a><a data-store="android" href="${stores.android}" aria-label="${esc(c.androidLabel)}">${image(c.lang === 'es' ? 'google-play-badge-es.png' : 'google-play-badge.png', c.androidLabel, 646, 250)}</a></div>`;
 }
 
-function head(c, title = c.title, description = c.description, path = c.path, noindex = false) {
-  const counterpart = c.lang === 'es' ? path.replace(/^\/es\//, '/') : `/es${path}`;
+function pageSchema(c, title, description, path, isAbout) {
   const origin = 'https://arenetto.app';
   const organization = { '@id': origin + '/#organization' };
   const website = { '@id': origin + '/#website' };
   const application = { '@id': origin + '/#arenetto-app' };
+  const person = { '@id': origin + '/#tomas-arenas' };
   const storeUrls = [stores.ios, stores.android];
   const schema = {
     '@context': 'https://schema.org',
@@ -38,26 +38,38 @@ function head(c, title = c.title, description = c.description, path = c.path, no
         logo: origin + '/assets/images/app-icon.png', sameAs: social.map(s => s.url) },
       { '@type': 'WebSite', ...website, name: 'Arenetto', url: origin + '/',
         inLanguage: ['en', 'es'], publisher: organization },
-      { '@type': 'WebPage', '@id': origin + c.path + '#webpage', url: origin + c.path,
-        name: c.title, description: c.description, inLanguage: c.lang,
-        isPartOf: website, mainEntity: application },
+      { '@type': isAbout ? 'AboutPage' : 'WebPage', '@id': origin + path + '#webpage', url: origin + path,
+        name: title, description, inLanguage: c.lang,
+        isPartOf: website, mainEntity: isAbout ? person : application },
+      { '@type': 'Person', ...person, name: creator, url: origin + '/about/', sameAs: [creatorLinkedIn] },
       { '@type': 'SoftwareApplication', ...application, name: 'Arenetto',
         applicationCategory: 'MultimediaApplication', operatingSystem: 'iOS, iPadOS, Android, macOS',
         url: origin + '/', sameAs: storeUrls, downloadUrl: storeUrls,
         image: origin + '/assets/images/phone-norteno.jpg', isAccessibleForFree: true,
-        offers: { '@type': 'Offer', price: 0, priceCurrency: 'USD' }, publisher: organization },
+        offers: { '@type': 'Offer', price: 0, priceCurrency: 'USD' }, publisher: organization, creator: person },
     ],
   };
-  return `<meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><meta name="theme-color" content="#111311"><title>${esc(title)}</title><meta name="description" content="${esc(description)}"><meta name="apple-itunes-app" content="app-id=6791795300">${noindex ? '<meta name="robots" content="noindex">' : `<link rel="canonical" href="https://arenetto.app${path}"><link rel="alternate" hreflang="${c.lang}" href="https://arenetto.app${path}"><link rel="alternate" hreflang="${c.lang==='es'?'en':'es'}" href="https://arenetto.app${counterpart}"><link rel="alternate" hreflang="x-default" href="https://arenetto.app${path.replace(/^\/es\//,'/')}">`}<meta property="og:type" content="website"><meta property="og:title" content="${esc(title)}"><meta property="og:description" content="${esc(description)}"><meta property="og:url" content="https://arenetto.app${path}"><meta property="og:image" content="https://arenetto.app/assets/images/phone-norteno.jpg"><meta name="twitter:card" content="summary_large_image"><meta name="twitter:title" content="${esc(title)}"><meta name="twitter:description" content="${esc(description)}"><meta name="twitter:image" content="https://arenetto.app/assets/images/phone-norteno.jpg"><link rel="icon" href="/assets/images/app-icon.png"><link rel="preload" href="/assets/fonts/cormorant-regular.woff2" as="font" type="font/woff2" crossorigin><link rel="stylesheet" href="/assets/arenetto.css">${path === c.path ? `<script type="application/ld+json">${JSON.stringify(schema)}</script>`:''}`;
+  return schema;
 }
+
+function head(c, title = c.title, description = c.description, path = c.path, noindex = false) {
+  const counterpart = c.lang === 'es' ? path.replace(/^\/es\//, '/') : `/es${path}`;
+  const isAbout = path === `${c.path}about/`;
+  const schema = path === c.path || isAbout ? pageSchema(c, title, description, path, isAbout) : null;
+  return `<meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><meta name="theme-color" content="#111311"><title>${esc(title)}</title><meta name="description" content="${esc(description)}">${isAbout ? '' : '<meta name="apple-itunes-app" content="app-id=6791795300">'}${noindex ? '<meta name="robots" content="noindex">' : `<link rel="canonical" href="https://arenetto.app${path}"><link rel="alternate" hreflang="${c.lang}" href="https://arenetto.app${path}"><link rel="alternate" hreflang="${c.lang==='es'?'en':'es'}" href="https://arenetto.app${counterpart}"><link rel="alternate" hreflang="x-default" href="https://arenetto.app${path.replace(/^\/es\//,'/')}">`}<meta property="og:type" content="website"><meta property="og:title" content="${esc(title)}"><meta property="og:description" content="${esc(description)}"><meta property="og:url" content="https://arenetto.app${path}"><meta property="og:image" content="https://arenetto.app/assets/images/phone-norteno.jpg"><meta name="twitter:card" content="summary_large_image"><meta name="twitter:title" content="${esc(title)}"><meta name="twitter:description" content="${esc(description)}"><meta name="twitter:image" content="https://arenetto.app/assets/images/phone-norteno.jpg"><link rel="icon" href="/assets/images/app-icon.png"><link rel="preload" href="/assets/fonts/cormorant-regular.woff2" as="font" type="font/woff2" crossorigin><link rel="stylesheet" href="/assets/arenetto.css">${schema ? `<script type="application/ld+json">${JSON.stringify(schema)}</script>`:''}`;
+}
+
+const alternatePath = (c, page) => page ? `${c.other}${page}/` : c.other;
 
 function header(c, home = true, page = '') {
-  const other = page ? `${c.other}${page}/` : c.other;
-  return `<a class="skip-link" href="#main-content">${esc(c.skip)}</a><header class="site-header"><div class="container header-inner"><a class="wordmark" href="${c.path}" aria-label="Arenetto"><span class="brand-symbol" aria-hidden="true">✣</span> ARENETTO</a><nav class="main-nav" aria-label="${esc(c.navLabel)}"><a href="${home?'':c.path}#instrument">${esc(c.nav[0])}</a><a href="${home?'':c.path}#practice">${esc(c.practice.link)}</a><a href="${home?'':c.path}#sessions">${esc(c.nav[1])}</a><a href="${home?'':c.path}#questions">${esc(c.nav[2])}</a></nav><div class="header-actions"><a class="language-link" href="${other}" lang="${c.lang === 'es' ? 'en' : 'es'}">${esc(c.otherLabel)}</a><a class="button button-small" href="${home?'':c.path}#download">${esc(c.download)} ${arrow}</a></div></div></header>`;
+  const other = alternatePath(c, page);
+  const download = page === 'about' ? '' : `<a class="button button-small" href="${home?'':c.path}#download">${esc(c.download)} ${arrow}</a>`;
+  return `<a class="skip-link" href="#main-content">${esc(c.skip)}</a><header class="site-header"><div class="container header-inner"><a class="wordmark" href="${c.path}" aria-label="Arenetto"><span class="brand-symbol" aria-hidden="true">✣</span> ARENETTO</a><nav class="main-nav" aria-label="${esc(c.navLabel)}"><a href="${home?'':c.path}#instrument">${esc(c.nav[0])}</a><a href="${home?'':c.path}#practice">${esc(c.practice.link)}</a><a href="${home?'':c.path}#sessions">${esc(c.nav[1])}</a><a href="${home?'':c.path}#questions">${esc(c.nav[2])}</a></nav><div class="header-actions"><a class="language-link" href="${other}" lang="${c.lang === 'es' ? 'en' : 'es'}">${esc(c.otherLabel)}</a>${download}</div></div></header>`;
 }
 
-function footer(c) {
-  return `<footer class="site-footer"><div class="container footer-top"><div><a class="wordmark" href="${c.path}">ARENETTO</a><p>${esc(c.footerDescription)}</p></div><nav aria-label="${esc(c.footerNav)}">${['privacy','terms','support'].map((p,i)=>`<a href="${c.path}${p}/">${esc(c.footerLinks[i])}</a>`).join('')}<a href="mailto:support@arenetto.app">Contact${c.lang === 'es' ? 'o':''}</a></nav></div><div class="container footer-bottom"><small>© 2026 Arenetto</small><div>${social.map(s=>`<a href="${s.url}" target="_blank" rel="noopener noreferrer">${s.name} ${arrow}</a>`).join('')}<a href="${c.other}" lang="${c.lang==='es'?'en':'es'}">${esc(c.otherLabel)}</a></div></div></footer>`;
+function footer(c, page = '') {
+  const isAbout = page === 'about';
+  return `<footer class="site-footer"><div class="container footer-top"><div><a class="wordmark" href="${c.path}">ARENETTO</a>${isAbout ? '' : `<p>${esc(c.footerDescription)}</p>`}</div><nav aria-label="${esc(c.footerNav)}">${['privacy','terms','support'].map((p,i)=>`<a href="${c.path}${p}/">${esc(c.footerLinks[i])}</a>`).join('')}<a class="footer-about" href="${c.path}about/"${isAbout ? ' aria-current="page"' : ''}>${esc(c.about.heading)}</a><a href="mailto:support@arenetto.app">Contact${c.lang === 'es' ? 'o':''}</a></nav></div><div class="container footer-bottom"><small>© 2026 Arenetto</small><div>${social.map(s=>`<a href="${s.url}" target="_blank" rel="noopener noreferrer">${s.name} ${arrow}</a>`).join('')}<a href="${alternatePath(c, page)}" lang="${c.lang==='es'?'en':'es'}">${esc(c.otherLabel)}</a></div></div></footer>`;
 }
 
 function family(c, name) {
@@ -90,6 +102,17 @@ function homepage(c) {
   </main>${footer(c)}<dialog class="video-dialog" aria-labelledby="video-title"><div class="dialog-header"><h2 id="video-title"></h2><button class="dialog-close" aria-label="${esc(c.dialogClose)}">×</button></div><div class="video-slot"></div><p class="video-notice">${esc(c.dialogNotice)}</p><a class="video-fallback" target="_blank" rel="noopener noreferrer">${esc(c.videoError)} ${arrow}</a></dialog><script src="/assets/arenetto.js" defer></script>`;
 }
 
+function aboutPage(c) {
+  return `${header(c, false, 'about')}<main class="about-page container" id="main-content" tabindex="-1">
+    <article class="about-profile" aria-labelledby="about-title">
+      <h1 id="about-title">${esc(c.about.heading)}</h1>
+      ${c.about.paragraphs.map(paragraph => `<p>${esc(paragraph)}</p>`).join('\n      ')}
+      <p class="about-signature">— ${esc(creator)}</p>
+      <a class="about-linkedin" href="${esc(creatorLinkedIn)}">LinkedIn</a>
+    </article>
+  </main>${footer(c, 'about')}`;
+}
+
 function policy(c, page) {
   let body = legal[c.lang][page].replaceAll('href="../', `href="${c.path}`);
   const notice = websitePrivacy[c.lang];
@@ -114,14 +137,16 @@ function save(path, c, body, options = {}) {
   const target = resolve(root,path==='404.html'?path:`${path.replace(/^\//,'')}index.html`);
   mkdirSync(resolve(target,'..'),{recursive:true});
   const canonicalPath = campaigns[downloadSource] ? '/download/' : path;
-  writeFileSync(target,`<!doctype html>\n<html ${attrs}>\n<head>${head(c,title,description,canonicalPath,noindex)}</head>\n<body>${body}</body>\n</html>\n`);
+  const bodyAttrs = path === `${c.path}about/` ? ' class="about-layout"' : '';
+  writeFileSync(target,`<!doctype html>\n<html ${attrs}>\n<head>${head(c,title,description,canonicalPath,noindex)}</head>\n<body${bodyAttrs}>${body}</body>\n</html>\n`);
 }
 
 for (const c of Object.values(copy)) {
   save(c.path,c,homepage(c));
+  save(`${c.path}about/`, c, aboutPage(c), {title: c.about.title, description: c.about.description});
   for (const page of ['privacy','terms','support']) save(`${c.path}${page}/`,c,policy(c,page),{title:`Arenetto — ${c.pageNames[page]}`,description:c.pageDescriptions[page]});
   save(`${c.path}download/`,c,downloadPage(c),{title:`Arenetto — ${c.download}`,description:c.pageDescriptions.download,downloadSource:'download'});
 }
 for (const source of ['instagram','facebook','youtube','tiktok']) save(`/${source}/`,copy.en,downloadPage(copy.en,source),{title:`Arenetto — ${source}`,description:copy.en.pageDescriptions.download,downloadSource:source});
 save('404.html',copy.en,`${header(copy.en,false)}<main class="standalone-download container" id="main-content"><p class="eyebrow">404 / ARENETTO</p><h1>${esc(copy.en.notFound)}</h1><p>${esc(copy.en.notFoundText)}</p><a class="button" href="/">${esc(copy.en.home)} ${arrow}</a></main>${footer(copy.en)}`,{title:'Arenetto — Page not found',noindex:true});
-console.log('Built 15 static bilingual documents from the new presentation.');
+console.log('Built 17 static bilingual documents from the new presentation.');
