@@ -38,7 +38,11 @@ function storeLinks(c, source) {
 
 function badges(c, source) {
   const links = storeLinks(c, source);
-  return `<div class="store-badges"><a data-store="ios" href="${esc(links.ios)}" aria-label="${esc(c.iosLabel)}">${image('app-store-badge.svg', c.iosLabel, 120, 40)}</a><a data-store="android" href="${esc(links.android)}" aria-label="${esc(c.androidLabel)}">${image(c.lang === 'es' ? 'google-play-badge-es.png' : 'google-play-badge.png', c.androidLabel, 646, 250)}</a></div>`;
+  // Social routes keep their own campaign links. A generic QR would lose that source.
+  const prompt = c.lang === 'es' ? 'Escanea con tu celular' : 'Scan with your phone';
+  const qr = source && source !== 'download' ? '' :
+    `<img class="download-qr" src="/assets/images/download-${c.lang}.png" width="148" height="148" loading="lazy" alt="${c.lang === 'es' ? 'Código QR para descargar Arenetto' : 'QR code to download Arenetto'}"><span class="scan-label">${prompt}</span>`;
+  return `<div class="store-badges${qr ? ' with-qr' : ''}"><a data-store="ios" href="${esc(links.ios)}" aria-label="${esc(c.iosLabel)}">${image('app-store-badge.svg', c.iosLabel, 120, 40)}</a><a data-store="android" href="${esc(links.android)}" aria-label="${esc(c.androidLabel)}">${image(c.lang === 'es' ? 'google-play-badge-es.png' : 'google-play-badge.png', c.androidLabel, 646, 250)}</a>${qr}</div>`;
 }
 
 function pageSchema(c, title, description, path, isAbout) {

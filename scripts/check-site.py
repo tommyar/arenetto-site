@@ -237,6 +237,10 @@ def main():
 
         source = route.split("/")[0]
         is_download = "download/" in route or source in CAMPAIGNS
+        qr_images = [img.get("src") for img in document.attrs("img") if "download-qr" in img.get("class", "").split()]
+        qr_count = {"index.html": 2, "es/index.html": 2, "download/index.html": 1, "es/download/index.html": 1}
+        require(qr_images == [f"/assets/images/download-{lang}.png"] * qr_count.get(route, 0),
+                f"wrong download QR placement or language: {route}")
         badges = [a for a in document.attrs("a") if a.get("data-store")]
         if is_download or route in ("index.html", "es/index.html"):
             lang = "es" if route.startswith("es/") else "en"

@@ -54,6 +54,13 @@ h2 em,h1 em{font-weight:500;color:var(--gold)}
 .store-badges a[data-store='ios'] img{width:144px;height:48px}
 .store-badges a[data-store='android']{margin:-9px -8px}
 .store-badges a[data-store='android'] img{width:164px;height:63.5px;object-fit:contain}
+.download-qr,.scan-label{display:none}
+@media screen and (min-width:851px) and (hover:hover) and (pointer:fine){
+  .store-badges.with-qr{display:grid;grid-template-columns:148px 148px;grid-template-rows:auto 48px 48px;gap:10px 20px;justify-items:center;width:fit-content}
+  .download-section .with-qr{margin-inline:auto}
+  .with-qr .download-qr{display:block;grid-column:1;grid-row:1/4;border-radius:9px}
+  .with-qr .scan-label{display:block;grid-column:2;grid-row:1;color:var(--gold);font-size:12px;font-weight:600}
+}
 .hero-trust{font-size:10px;color:var(--muted);margin-top:14px;letter-spacing:.02em}
 .text-button{background:none;border:0;border-bottom:1px solid #d6ba8355;padding:0 0 8px;display:inline-flex;align-items:center;gap:9px;color:var(--gold);font-size:12px;min-height:44px;transition:border-color .15s ease}
 .text-button svg{width:15px;height:15px}
