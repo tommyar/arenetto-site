@@ -204,6 +204,10 @@ function instrumentChapter(c, name, page) {
   const pulse = page.beats && `<div class="pulse"><ol>${page.beats.map((beat,i)=>
     `<li><small>0${i+1} · ${(es ? ['Cerrar','Abrir'] : ['Close','Open'])[i<2?0:1]}</small>${esc(beat)}</li>`
   ).join('')}</ol>${paragraphs(page.add)}</div>`;
+  const detail = `<figure class="chapter-detail">${image(
+    page.beats ? 'phone-bass.jpg' : 'phone-four-row.jpg',
+    page.detailAlt, 1748, 804, 'loading="lazy"'
+  )}<figcaption>${esc(page.detailCaption)}</figcaption></figure>`;
   const phrase = (label, text) => `<p class="eyebrow">${label}</p><h2>${esc(text)}</h2>`;
   return `${header(c,false,name)}<main id="main-content" class="chapter ${name}">
   <section class="container chapter-opening">
@@ -214,11 +218,11 @@ function instrumentChapter(c, name, page) {
   </section>
   <section class="chapter-paper"><div class="container chapter-pair">
     <div>${phrase(es?'Primera escucha':'First listen',page.ear)}${paragraphs(page.start,page.listen)}</div>
-    ${pulse || voices}
+    ${pulse || voices}${pulse ? detail : ''}
   </div></section>
   <section class="container chapter-pair chapter-setup">
     <div>${phrase(es?'Afinación y fuelle':'Tuning and bellows',page.setup)}${paragraphs(page.layout)}${pulse ? voices : paragraphs(page.tuning)}</div>
-    <div>${pulse ? paragraphs(page.tuning) : ''}<ul>${tunings.map(t=>`<li>${esc(t)} <span>${esc(t.replace(/[A-G]/g,n=>notes[n]))}</span></li>`).join('')}</ul>${paragraphs(page.drill)}</div>
+    <div>${pulse ? paragraphs(page.tuning) : ''}<ul>${tunings.map(t=>`<li>${esc(t)} <span>${esc(t.replace(/[A-G]/g,n=>notes[n]))}</span></li>`).join('')}</ul>${paragraphs(page.drill)}</div>${pulse ? '' : detail}
   </section>
   <section id="performance" class="chapter-music"><div class="container chapter-pair">
     <a class="session-poster" href="https://www.youtube.com/watch?v=${performance.id}" target="_blank" rel="noopener noreferrer" data-video="${performance.id}" data-video-title="${esc(performance.title)}" aria-label="${esc(c.playVideo)} ${esc(performance.title)}">${image(performance.image,performance.title+' · '+performance.creator,600,1067,'loading="lazy"')}<span class="play-circle">${play}</span></a>

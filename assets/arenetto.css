@@ -238,7 +238,7 @@ figcaption{font-size:10px;color:var(--muted)}
 .chapter-opening p:not(.eyebrow),.chapter-pair p:not(.eyebrow){max-width:48ch;color:var(--muted);margin-top:20px}
 .chapter-opening .text-button{margin-top:24px}
 .chapter-opening img{border-radius:7%;box-shadow:0 26px 50px #0007}
-.chapter-opening figcaption{font-size:12px;color:var(--muted);margin-top:24px;text-align:center}
+.chapter-opening figcaption,.chapter-detail figcaption{font-size:12px;color:var(--muted);margin-top:24px;text-align:center}
 .chapter-paper{background:var(--paper);color:var(--ink)}
 .chapter-paper .eyebrow{color:#70552a}
 .chapter-pair h2{margin-top:16px}
@@ -278,3 +278,8 @@ figcaption{font-size:10px;color:var(--muted)}
   .vallenato .chapter-opening>div{grid-column:2}
 }
 @media(max-width:850px){.vallenato .chapter-setup{grid-template-columns:100%}}
+
+.norteno .chapter-setup,.vallenato .chapter-paper .chapter-pair{row-gap:clamp(32px,4vw,64px)}
+.chapter-detail{grid-column:1/-1;justify-self:center;width:min(100%,880px)}
+.chapter-detail img{width:100%;border-radius:4%/9%}
+.chapter-paper .chapter-detail figcaption{color:#53564d}

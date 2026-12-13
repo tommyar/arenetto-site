@@ -159,6 +159,9 @@ def main():
                         and meta.get("og:description") == meta["description"]
                         and meta.get("og:image") == f"{HOST}/assets/images/phone-{family}.jpg",
                         f"wrong chapter preview: {route}")
+                detail = "phone-bass" if family == "vallenato" else "phone-four-row"
+                require(sum(a.get("src") == f"/assets/images/{detail}.jpg" and a.get("loading") == "lazy"
+                            for a in document.attrs("img")) == 1, f"missing chapter capture: {route}")
                 other = f"/{en}/" if lang == "es" else f"/es/{es}/"
                 require(sum(a.get("href") == other for a in document.attrs("a")) == 2, f"language links: {route}")
                 require(any(a.get("href") == "#download" for a in document.attrs("a")), f"download link: {route}")
