@@ -26,7 +26,19 @@ def main():
     published_examples = {"mi-casa-nueva-los-invasores-de-nuevo-leon", "el-doctor-marca-registrada",
                           "olvidala-binomio-de-oro-de-america"}
 
+    passages = {song["id"]: song for song in catalog}
+    norte = passages.get("mi-casa-nueva-los-invasores-de-nuevo-leon", {})
+    valle = passages.get("olvidala-binomio-de-oro-de-america", {})
     checks = {
+        "Mi Casa Nueva setup": ([norte.get(k) for k in ("soundFamily", "layout", "tuning", "register")],
+                                ["norteno", "thirtyFour", "fBbEb", "clarinet"]),
+        "Olvídala setup": ([valle.get(k) for k in ("soundFamily", "layout", "tuning")],
+                           ["vallenato", "thirtyFour", "adg"]),
+        "G–C–F closing G and opening D major": (
+            any((p["pushPitchClass"], p["pullPitchClass"], p["pullThird"]) == (7, 2, 4)
+                for p in contract["vallenatoBass"]["gcfPairs"]), True),
+        "Vallenato voices": ([v["rawValue"] for v in families["vallenato"]["variants"]],
+                             ["brillante", "armonizado"]),
         "Norteño layouts": (sorted(layouts[key] for key in families["norteno"]["buttonLayouts"]), [28, 31, 34, 46]),
         "Vallenato layouts": (sorted(layouts[key] for key in families["vallenato"]["buttonLayouts"]), [28, 31, 34]),
         "Norteño tunings": ([tunings[key] for key in families["norteno"]["tunings"]], ["G–C–F", "F–B♭–E♭", "E–A–D"]),

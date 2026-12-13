@@ -1,3 +1,4 @@
+import { chapters } from '../content/chapters.mjs';
 import { mkdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { resolve } from 'node:path';
 import { copy, creator, creatorLinkedIn, stores, social, performances, reviews } from '../content/site.mjs';
@@ -73,18 +74,25 @@ function pageSchema(c, title, description, path, isAbout) {
   return schema;
 }
 
-function head(c, title = c.title, description = c.description, path = c.path, noindex = false) {
-  const counterpart = c.lang === 'es' ? path.replace(/^\/es\//, '/') : `/es${path}`;
-  const isAbout = path === `${c.path}about/`;
-  const schema = path === c.path || isAbout ? pageSchema(c, title, description, path, isAbout) : null;
-  return `<meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><meta name="theme-color" content="#111311"><title>${esc(title)}</title><meta name="description" content="${esc(description)}">${isAbout ? '' : '<meta name="apple-itunes-app" content="app-id=6791795300">'}${noindex ? '<meta name="robots" content="noindex">' : `<link rel="canonical" href="https://arenetto.app${path}"><link rel="alternate" hreflang="${c.lang}" href="https://arenetto.app${path}"><link rel="alternate" hreflang="${c.lang==='es'?'en':'es'}" href="https://arenetto.app${counterpart}"><link rel="alternate" hreflang="x-default" href="https://arenetto.app${path.replace(/^\/es\//,'/')}">`}<meta property="og:type" content="website"><meta property="og:title" content="${esc(title)}"><meta property="og:description" content="${esc(description)}"><meta property="og:url" content="https://arenetto.app${path}"><meta property="og:image" content="https://arenetto.app/assets/images/phone-norteno.jpg"><meta name="twitter:card" content="summary_large_image"><meta name="twitter:title" content="${esc(title)}"><meta name="twitter:description" content="${esc(description)}"><meta name="twitter:image" content="https://arenetto.app/assets/images/phone-norteno.jpg"><link rel="icon" href="/assets/images/app-icon.png"><link rel="preload" href="/assets/fonts/cormorant-regular.woff2" as="font" type="font/woff2" crossorigin><link rel="stylesheet" href="/assets/arenetto.css">${schema ? `<script type="application/ld+json">${JSON.stringify(schema)}</script>`:''}`;
+const chapterPaths = new Map();
+for (const [name, versions] of Object.entries(chapters)) {
+  for (const chapter of Object.values(versions)) chapterPaths.set(chapter.path, {name, versions});
 }
 
-const alternatePath = (c, page) => page ? `${c.other}${page}/` : c.other;
+function head(c, title = c.title, description = c.description, path = c.path, noindex = false) {
+  const chapter = chapterPaths.get(path);
+  const preview = chapter?.name ?? 'norteno';
+  const counterpart = chapter ? alternatePath(c, chapter.name) : c.lang === 'es' ? path.replace(/^\/es\//, '/') : `/es${path}`;
+  const isAbout = path === `${c.path}about/`;
+  const schema = path === c.path || isAbout || chapter ? pageSchema(c, title, description, path, isAbout) : null;
+  return `<meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><meta name="theme-color" content="#111311"><title>${esc(title)}</title><meta name="description" content="${esc(description)}">${isAbout ? '' : '<meta name="apple-itunes-app" content="app-id=6791795300">'}${noindex ? '<meta name="robots" content="noindex">' : `<link rel="canonical" href="https://arenetto.app${path}"><link rel="alternate" hreflang="${c.lang}" href="https://arenetto.app${path}"><link rel="alternate" hreflang="${c.lang==='es'?'en':'es'}" href="https://arenetto.app${counterpart}"><link rel="alternate" hreflang="x-default" href="https://arenetto.app${chapter?.versions.en.path ?? path.replace(/^\/es\//,'/')}">`}${chapter ? `<meta property="og:locale" content="${c.lang === 'es' ? (chapter.name === 'vallenato' ? 'es_CO' : 'es_MX') : 'en_US'}">` : ''}<meta property="og:type" content="website"><meta property="og:title" content="${esc(title)}"><meta property="og:description" content="${esc(description)}"><meta property="og:url" content="https://arenetto.app${path}"><meta property="og:image" content="https://arenetto.app/assets/images/phone-${preview}.jpg"><meta name="twitter:card" content="summary_large_image"><meta name="twitter:title" content="${esc(title)}"><meta name="twitter:description" content="${esc(description)}"><meta name="twitter:image" content="https://arenetto.app/assets/images/phone-${preview}.jpg"><link rel="icon" href="/assets/images/app-icon.png"><link rel="preload" href="/assets/fonts/cormorant-regular.woff2" as="font" type="font/woff2" crossorigin><link rel="stylesheet" href="/assets/arenetto.css">${schema ? `<script type="application/ld+json">${JSON.stringify(schema)}</script>`:''}`;
+}
+
+const alternatePath = (c, page) => chapters[page]?.[c.lang === 'es' ? 'en' : 'es'].path ?? (page ? `${c.other}${page}/` : c.other);
 
 function header(c, home = true, page = '') {
   const other = alternatePath(c, page);
-  const download = page === 'about' ? '' : `<a class="button button-small" href="${home?'':c.path}#download">${esc(c.download)} ${arrow}</a>`;
+  const download = page === 'about' ? '' : `<a class="button button-small" href="${home || chapters[page] ? '' : c.path}#download">${esc(c.download)} ${arrow}</a>`;
   return `<a class="skip-link" href="#main-content">${esc(c.skip)}</a><header class="site-header"><div class="container header-inner"><a class="wordmark" href="${c.path}" aria-label="Arenetto"><span class="brand-symbol" aria-hidden="true">✣</span> ARENETTO</a><nav class="main-nav" aria-label="${esc(c.navLabel)}"><a href="${home?'':c.path}#instrument">${esc(c.nav[0])}</a><a href="${home?'':c.path}#practice">${esc(c.practice.link)}</a><a href="${home?'':c.path}#sessions">${esc(c.nav[1])}</a><a href="${home?'':c.path}#questions">${esc(c.nav[2])}</a></nav><div class="header-actions"><a class="language-link" href="${other}" lang="${c.lang === 'es' ? 'en' : 'es'}">${esc(c.otherLabel)}</a>${download}</div></div></header>`;
 }
 
@@ -95,7 +103,7 @@ function footer(c, page = '') {
 
 function family(c, name) {
   const f = c[name], active = name === 'norteno', id = name === 'norteno' ? 'k02WsCjudA4' : 'i9teGjhY3Ak';
-  return `<section class="family-panel" id="family-${name}" aria-labelledby="heading-${name}"><div class="family-visual"><figure>${image(`phone-${name}.jpg`, f.alt,1600,900,'loading="lazy"')}<figcaption>${esc(f.caption)}</figcaption></figure></div><div class="family-copy"><span class="section-number">${active?'01':'02'} / ${esc(f.title)}</span><h3 id="heading-${name}">${esc(f.title)}</h3><p>${esc(f.text)}</p><ul class="feature-list">${f.features.map(x=>`<li>${esc(x)}</li>`).join('')}</ul><a class="text-button" href="https://www.youtube.com/watch?v=${id}" target="_blank" rel="noopener noreferrer" data-video="${id}" data-video-title="${esc(f.demo)}">${play} ${esc(f.demo)}</a></div></section>`;
+  return `<section class="family-panel" id="family-${name}" aria-labelledby="heading-${name}"><div class="family-visual"><figure>${image(`phone-${name}.jpg`, f.alt,1600,900,'loading="lazy"')}<figcaption>${esc(f.caption)}</figcaption></figure></div><div class="family-copy"><span class="section-number">${active?'01':'02'} / ${esc(f.title)}</span><h3 id="heading-${name}">${esc(f.title)}</h3><p>${esc(f.text)}</p><ul class="feature-list">${f.features.map(x=>`<li>${esc(x)}</li>`).join('')}</ul><a class="text-button" href="https://www.youtube.com/watch?v=${id}" target="_blank" rel="noopener noreferrer" data-video="${id}" data-video-title="${esc(f.demo)}">${play} ${esc(f.demo)}</a>${chapters[name] ? `<a class="chapter-link" href="${chapters[name][c.lang].path}">${esc(chapters[name][c.lang].link)} <span aria-hidden="true">→</span></a>` : ''}</div></section>`;
 }
 
 function review(c, r) {
@@ -119,8 +127,8 @@ function homepage(c) {
   <section class="reviews-section section" id="reviews"><div class="container"><div class="section-heading"><div><p class="eyebrow">${esc(c.reviewEye)}</p><h2>${heading(c.reviewTitle)}</h2></div><p>${esc(c.reviewText)}</p></div><div class="reviews-grid">${reviews.map(r=>review(c,r)).join('')}</div><p class="review-disclaimer">${esc(c.reviewDisclaimer)}</p></div></section>
   <section class="privacy-section"><div class="container"><h2>${esc(c.privacyTitle)}</h2><div class="privacy-grid">${c.privacyItems.map((p,i)=>`<div><span class="privacy-icon" aria-hidden="true">${['◌','↗','⌁'][i]}</span><h3>${esc(p[0])}</h3><p>${esc(p[1])}</p></div>`).join('')}</div></div></section>
   <section class="faq-section section" id="questions"><div class="container faq-grid"><div><p class="eyebrow">${esc(c.faqEye)}</p><h2>${esc(c.faqTitle)}</h2><p class="faq-help">${esc(c.help)}<br><a href="${c.path}support/">${esc(c.contact)} ${arrow}</a></p></div><div class="faq-list">${c.faq.map(([q,a])=>`<details><summary>${esc(q)}<span aria-hidden="true">+</span></summary><p>${esc(a)}</p></details>`).join('')}</div></div></section>
-  <section class="download-section section" id="download"><div class="container"><p class="eyebrow">${esc(c.closingEye)}</p><h2>${heading(c.closingTitle)}</h2><p>${esc(c.closingText)}</p>${badges(c)}<p class="hero-trust">${esc(c.free)}</p></div></section>
-  </main>${footer(c)}<dialog class="video-dialog" aria-labelledby="video-title"><div class="dialog-header"><h2 id="video-title"></h2><button class="dialog-close" aria-label="${esc(c.dialogClose)}">×</button></div><div class="video-slot"></div><p class="video-notice">${esc(c.dialogNotice)}</p><a class="video-fallback" target="_blank" rel="noopener noreferrer">${esc(c.videoError)} ${arrow}</a></dialog><script src="/assets/arenetto.js" defer></script>`;
+  ${downloadSection(c)}
+  </main>${footer(c)}${videoPlayer(c)}`;
 }
 
 function aboutPage(c) {
@@ -148,7 +156,9 @@ function downloadPage(c, source = 'download') {
   return `${header(c,false,'download')}<main class="standalone-download container" id="main-content"><p class="eyebrow">ARENETTO / ${source.toUpperCase()}</p><h1>${esc(c.downloadTitle)}</h1><p>${esc(c.downloadText)}</p>${badges(c, source)}<p data-android-status role="status" aria-live="polite">${esc(c.androidStatus)}</p><p data-embedded-browser-note hidden>${esc(c.downloadEmbedded)}</p><p>${esc(c.free)}</p><a class="text-link" href="${c.path}">${esc(c.home)} ${arrow}</a></main>${footer(c)}<script src="${source==='download'?(c.lang==='es'?'../../':'../'):'../'}assets/download.js" defer></script>`;
 }
 
+let documentCount = 0;
 function save(path, c, body, options = {}) {
+  documentCount++;
   const {title, description, noindex, downloadSource} = options;
   let attrs = `lang="${c.lang}"`;
   if (downloadSource) {
@@ -164,10 +174,57 @@ function save(path, c, body, options = {}) {
 
 for (const c of Object.values(copy)) {
   save(c.path,c,homepage(c));
+  for (const [name, versions] of Object.entries(chapters)) {
+    const page = versions[c.lang];
+    save(page.path, c, instrumentChapter(c, name, page), page);
+  }
   save(`${c.path}about/`, c, aboutPage(c), {title: c.about.title, description: c.about.description});
   for (const page of ['privacy','terms','support']) save(`${c.path}${page}/`,c,policy(c,page),{title:`Arenetto — ${c.pageNames[page]}`,description:c.pageDescriptions[page]});
   save(`${c.path}download/`,c,downloadPage(c),{title:`Arenetto — ${c.download}`,description:c.pageDescriptions.download,downloadSource:'download'});
 }
 for (const source of ['instagram','facebook','youtube','tiktok']) save(`/${source}/`,copy.en,downloadPage(copy.en,source),{title:`Arenetto — ${source}`,description:copy.en.pageDescriptions.download,downloadSource:source});
 save('404.html',copy.en,`${header(copy.en,false)}<main class="standalone-download container" id="main-content"><p class="eyebrow">404 / ARENETTO</p><h1>${esc(copy.en.notFound)}</h1><p>${esc(copy.en.notFoundText)}</p><a class="button" href="/">${esc(copy.en.home)} ${arrow}</a></main>${footer(copy.en)}`,{title:'Arenetto — Page not found',noindex:true});
-console.log('Built 17 static bilingual documents from the new presentation.');
+console.log(`Built ${documentCount} static documents.`);
+
+function downloadSection(c) {
+  return `<section class="download-section section" id="download"><div class="container"><p class="eyebrow">${esc(c.closingEye)}</p><h2>${heading(c.closingTitle)}</h2><p>${esc(c.closingText)}</p>${badges(c)}<p class="hero-trust">${esc(c.free)}</p></div></section>`;
+}
+function videoPlayer(c) {
+  return `<dialog class="video-dialog" aria-labelledby="video-title"><div class="dialog-header"><h2 id="video-title"></h2><button class="dialog-close" aria-label="${esc(c.dialogClose)}">×</button></div><div class="video-slot"></div><p class="video-notice">${esc(c.dialogNotice)}</p><a class="video-fallback" target="_blank" rel="noopener noreferrer">${esc(c.videoError)} ${arrow}</a></dialog><script src="/assets/arenetto.js" defer></script>`;
+}
+
+function instrumentChapter(c, name, page) {
+  const es = c.lang === 'es';
+  const family = c[name];
+  const performance = performances.find(v => v.genre === family.title);
+  const tunings = family.features[1].split(' · ');
+  const notes = {A:'La', B:'Si', C:'Do', D:'Re', E:'Mi', F:'Fa', G:'Sol'};
+  const paragraphs = (...lines) => lines.map(line => `<p>${esc(line)}</p>`).join('');
+  const voices = `<dl>${page.rows.map(([term,body])=>`<div><dt>${esc(term)}</dt><dd>${esc(body)}</dd></div>`).join('')}</dl>`;
+  const pulse = page.beats && `<div class="pulse"><ol>${page.beats.map((beat,i)=>
+    `<li><small>0${i+1} · ${(es ? ['Cerrar','Abrir'] : ['Close','Open'])[i<2?0:1]}</small>${esc(beat)}</li>`
+  ).join('')}</ol>${paragraphs(page.add)}</div>`;
+  const phrase = (label, text) => `<p class="eyebrow">${label}</p><h2>${esc(text)}</h2>`;
+  return `${header(c,false,name)}<main id="main-content" class="chapter ${name}">
+  <section class="container chapter-opening">
+    <div><p class="eyebrow">Arenetto · ${es ? 'Acordeón de botones' : 'Button accordion'}</p>
+      <h1>${heading(page.heading)}</h1><p>${esc(page.lead)}</p>
+      <a class="text-button" href="#performance">${play} ${esc(performance.title)}</a></div>
+    <figure>${image('phone-'+name+'.jpg',family.alt,1600,900,'fetchpriority="high"')}<figcaption>${esc(page.caption)}</figcaption></figure>
+  </section>
+  <section class="chapter-paper"><div class="container chapter-pair">
+    <div>${phrase(es?'Primera escucha':'First listen',page.ear)}${paragraphs(page.start,page.listen)}</div>
+    ${pulse || voices}
+  </div></section>
+  <section class="container chapter-pair chapter-setup">
+    <div>${phrase(es?'Afinación y fuelle':'Tuning and bellows',page.setup)}${paragraphs(page.layout)}${pulse ? voices : paragraphs(page.tuning)}</div>
+    <div>${pulse ? paragraphs(page.tuning) : ''}<ul>${tunings.map(t=>`<li>${esc(t)} <span>${esc(t.replace(/[A-G]/g,n=>notes[n]))}</span></li>`).join('')}</ul>${paragraphs(page.drill)}</div>
+  </section>
+  <section id="performance" class="chapter-music"><div class="container chapter-pair">
+    <a class="session-poster" href="https://www.youtube.com/watch?v=${performance.id}" target="_blank" rel="noopener noreferrer" data-video="${performance.id}" data-video-title="${esc(performance.title)}" aria-label="${esc(c.playVideo)} ${esc(performance.title)}">${image(performance.image,performance.title+' · '+performance.creator,600,1067,'loading="lazy"')}<span class="play-circle">${play}</span></a>
+    <div>${phrase('Arenetto Accordion · '+family.title,performance.title)}${paragraphs(page.cue)}
+      <h3>${es?'Practica':'Practice'} · ${esc(page.song)}</h3>${paragraphs(page.practice)}</div>
+  </div></section>
+  ${downloadSection(c)}
+  </main>${footer(c,name)}${videoPlayer(c)}`;
+}

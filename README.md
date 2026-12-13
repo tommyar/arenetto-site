@@ -23,10 +23,17 @@ generated `index.html` files directly; regenerate them from their content and
 templates. `content/legal.json` preserves the published policy and support text;
 changes to that text require their own deliberate review.
 
-The checks cover all 17 route documents, local assets/anchors, metadata,
+The checks cover all 21 route documents, local assets/anchors, metadata,
 English/Spanish alternate URLs, source-faithful policy text, JSON-LD, font
 licenses, campaign attribution, no-JavaScript fallbacks, family selection,
 video lifecycle and device-aware download behavior.
+
+Edit the localized instrument chapters in `content/chapters.mjs`. The route pairs
+also drive the homepage links, language switchers and metadata. Keep new paths
+in `sitemap.xml` and the independent route checks in `scripts/check-site.py`.
+The exercises reference G–C–F middle-row buttons 13–15 and the G/D bass
+pair in the released pitch maps. Review these and the song catalog when updating
+the examples.
 
 ## Search and AI discovery
 

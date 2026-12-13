@@ -228,3 +228,53 @@ figcaption{font-size:10px;color:var(--muted)}
 
 .practice-grid h3{margin-top:0}
 @media(max-width:600px){.practice-grid article{display:block}.practice-grid p{margin-top:8px}}
+
+/* Instrument chapters */
+.chapter-link{vertical-align:top;display:inline-flex;gap:8px;align-items:center;padding-bottom:8px;margin-inline-start:22px;min-height:44px;font-size:12px;color:#514d40}
+.chapter-link:hover{text-decoration:underline;text-underline-offset:5px}
+.chapter-link:focus-visible{outline-color:#70552a}
+.chapter-opening,.chapter-pair{display:grid;align-items:center;grid-template-columns:40fr 53fr;gap:7%;padding-block:clamp(68px,7vw,110px)}
+.chapter-opening h1{font-size:clamp(68px,7.5vw,120px);margin:24px 0}
+.chapter-opening p:not(.eyebrow),.chapter-pair p:not(.eyebrow){max-width:48ch;color:var(--muted);margin-top:20px}
+.chapter-opening .text-button{margin-top:24px}
+.chapter-opening img{border-radius:7%;box-shadow:0 26px 50px #0007}
+.chapter-opening figcaption{font-size:12px;color:var(--muted);margin-top:24px;text-align:center}
+.chapter-paper{background:var(--paper);color:var(--ink)}
+.chapter-paper .eyebrow{color:#70552a}
+.chapter-pair h2{margin-top:16px}
+.chapter-paper .chapter-pair p:not(.eyebrow),.chapter-paper dd{color:#53564d}
+.chapter dl,.chapter dd,.chapter ul{margin:0;padding:0}
+.chapter dl>div{display:grid;grid-template-columns:32% 1fr;gap:4%;padding:20px 0;border-top:1px solid #cdc7b9}
+.chapter dt,.chapter h3,.chapter li{font:500 clamp(25px,2.2vw,34px)/1.15 var(--display)}
+.chapter dd{font-size:14px}
+.chapter li{display:flex;justify-content:space-between;gap:10px;flex-wrap:wrap;border-bottom:1px solid var(--line);padding:13px 0;color:var(--gold)}
+.chapter li span{color:var(--paper)}
+.chapter-music{background:var(--surface)}
+.chapter-music .session-poster{max-width:360px;justify-self:center}
+.chapter h3{margin-top:36px;padding-top:28px;border-top:1px solid var(--line);color:var(--gold)}
+@media(max-width:1100px){
+  .chapter-link{margin-inline-start:12px}
+  .chapter dl>div{display:block}
+  .chapter dd{margin-top:6px}
+}
+@media(max-width:850px){
+  .chapter-opening,.chapter-pair{grid-template-columns:100%;gap:36px;max-width:620px;padding-block:54px}
+  .chapter-opening h1{font-size:clamp(52px,14vw,86px)}
+  .chapter-pair h2,.chapter .download-section h2{font-size:clamp(38px,10vw,60px)}
+  .chapter li{font-size:24px}
+  .chapter-music .session-poster{max-width:300px}
+}
+.pulse ol{display:grid;grid-template-columns:1fr 1fr;padding:0;margin:0;column-gap:24px}
+.pulse li{display:block;color:var(--ink);border-color:#c7bfaf;padding:22px 0}
+.pulse small{display:block;font:600 11px/1.6 var(--body);letter-spacing:.12em;text-transform:uppercase;color:#70552a;margin-bottom:9px}
+.vallenato .chapter-setup{grid-template-columns:53fr 40fr}
+.vallenato dl{margin-top:28px;color:var(--gold)}
+.vallenato dl>div{border-color:var(--line)}
+.vallenato dd{color:var(--paper)}
+.vallenato .session-poster{aspect-ratio:4/3;max-width:480px}
+@media(min-width:851px){
+  .vallenato .chapter-opening{grid-template-columns:53fr 40fr}
+  .vallenato .chapter-opening figure{grid-column:1;grid-row:1}
+  .vallenato .chapter-opening>div{grid-column:2}
+}
+@media(max-width:850px){.vallenato .chapter-setup{grid-template-columns:100%}}

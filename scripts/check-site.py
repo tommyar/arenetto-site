@@ -17,6 +17,10 @@ ANDROID = "https://play.google.com/store/apps/details?id=com.tomasarenas.arenett
 CAMPAIGNS = {"instagram": "Instagram", "facebook": "Facebook", "youtube": "YouTube", "tiktok": "TikTok"}
 PUBLIC = [f"{prefix}{page}" for prefix in ("", "es/") for page in
           ("index.html", "about/index.html", "download/index.html", "privacy/index.html", "terms/index.html", "support/index.html")]
+CHAPTERS = {f"{prefix}{name}/index.html": (en, es)
+            for en, es in [("norteno-accordion", "acordeon-norteno"), ("vallenato-accordion", "acordeon-vallenato")]
+            for prefix, name in [("", en), ("es/", es)]}
+PUBLIC.extend(CHAPTERS)
 ROUTES = PUBLIC + [f"{source}/index.html" for source in CAMPAIGNS] + ["404.html"]
 
 
@@ -147,11 +151,22 @@ def main():
             english_path = url_path.removeprefix("/es") if lang == "es" else url_path
             expected_alternates = {"en": HOST + english_path, "es": HOST + "/es" + english_path,
                                    "x-default": HOST + english_path}
+            if route in CHAPTERS:
+                en, es = CHAPTERS[route]
+                expected_alternates = {"en": f"{HOST}/{en}/", "es": f"{HOST}/es/{es}/", "x-default": f"{HOST}/{en}/"}
+                family = en.split("-")[0]
+                require(meta.get("og:url") == HOST + url_path and meta.get("og:title")
+                        and meta.get("og:description") == meta["description"]
+                        and meta.get("og:image") == f"{HOST}/assets/images/phone-{family}.jpg",
+                        f"wrong chapter preview: {route}")
+                other = f"/{en}/" if lang == "es" else f"/es/{es}/"
+                require(sum(a.get("href") == other for a in document.attrs("a")) == 2, f"language links: {route}")
+                require(any(a.get("href") == "#download" for a in document.attrs("a")), f"download link: {route}")
             require(len(alternates) == 3 and {a.get("hreflang"): a.get("href") for a in alternates}
                     == expected_alternates, f"unexpected bilingual alternates: {route}")
 
         is_home = route in ("index.html", "es/index.html")
-        if is_home or is_about:
+        if is_home or is_about or route in CHAPTERS:
             require(len(document.jsonld) == 1, f"expected one schema graph: {route}")
             graph = document.jsonld[0].get("@graph", []) if document.jsonld else []
             app = next((x for x in graph if x.get("@type") == "SoftwareApplication"), {})
@@ -198,6 +213,9 @@ def main():
                     f"expected a complete, text-only static biography: {route}")
 
         if is_home:
+            for en, es in set(CHAPTERS.values()):
+                chapter = f"/es/{es}/" if lang == "es" else f"/{en}/"
+                require(any(a.get("href") == chapter for a in document.attrs("a")), f"missing chapter {chapter}")
             require(any(a.get("id") == "practice" and "hidden" not in a for a in document.attrs("section")),
                     f"missing static practice section: {route}")
             require(any(a.get("href") == "#practice" for a in document.attrs("a")), f"practice navigation missing: {route}")
@@ -239,10 +257,10 @@ def main():
         is_download = "download/" in route or source in CAMPAIGNS
         qr_images = [img.get("src") for img in document.attrs("img") if "download-qr" in img.get("class", "").split()]
         qr_count = {"index.html": 2, "es/index.html": 2, "download/index.html": 1, "es/download/index.html": 1}
-        require(qr_images == [f"/assets/images/download-{lang}.png"] * qr_count.get(route, 0),
+        require(qr_images == [f"/assets/images/download-{lang}.png"] * qr_count.get(route, int(route in CHAPTERS)),
                 f"wrong download QR placement or language: {route}")
         badges = [a for a in document.attrs("a") if a.get("data-store")]
-        if is_download or route in ("index.html", "es/index.html"):
+        if is_download or is_home or route in CHAPTERS:
             lang = "es" if route.startswith("es/") else "en"
             campaign = f"arenetto_web_{lang}"
             social = source in CAMPAIGNS
@@ -252,7 +270,7 @@ def main():
                     "utm_campaign": ["arenetto_download" if social else campaign]}
             for platform in ("ios", "android"):
                 urls = [a["href"] for a in badges if a["data-store"] == platform]
-                require(len(urls) == (1 if is_download else 2), f"missing {platform} badges: {route}")
+                require(len(urls) == (2 if is_home else 1), f"missing {platform} badges: {route}")
                 if is_download:
                     urls.append(document.attrs("html")[0][f"data-{platform}-url"])
                 require(len(set(urls)) == 1, f"inconsistent {platform} links: {route}")
