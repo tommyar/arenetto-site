@@ -237,16 +237,36 @@ def main():
 
         source = route.split("/")[0]
         is_download = "download/" in route or source in CAMPAIGNS
+        badges = [a for a in document.attrs("a") if a.get("data-store")]
+        if is_download or route in ("index.html", "es/index.html"):
+            lang = "es" if route.startswith("es/") else "en"
+            campaign = f"arenetto_web_{lang}"
+            social = source in CAMPAIGNS
+            token = f"Arenetto {CAMPAIGNS[source]}" if social else campaign
+            tags = {"utm_source": [source if social else "arenetto.app"],
+                    "utm_medium": ["social" if social else "referral"],
+                    "utm_campaign": ["arenetto_download" if social else campaign]}
+            for platform in ("ios", "android"):
+                urls = [a["href"] for a in badges if a["data-store"] == platform]
+                require(len(urls) == (1 if is_download else 2), f"missing {platform} badges: {route}")
+                if is_download:
+                    urls.append(document.attrs("html")[0][f"data-{platform}-url"])
+                require(len(set(urls)) == 1, f"inconsistent {platform} links: {route}")
+                base, _, query = urls[0].partition("?")
+                params = parse_qs(query)
+                if platform == "ios":
+                    require(base == IOS and params == {"pt": ["129182357"], "ct": [token], "mt": ["8"]},
+                            f"wrong Apple campaign: {route}")
+                else:
+                    referrer = params.pop("referrer", [])
+                    require(base == ANDROID.split("?")[0] and params == {**parse_qs(urlsplit(ANDROID).query), **tags}
+                            and len(referrer) == 1 and parse_qs(referrer[0]) == tags,
+                            f"wrong Play campaign: {route}")
         if is_download:
             html = document.attrs("html")[0]
             expected_source = source if source in CAMPAIGNS else "download"
             require(html.get("data-download-source") == expected_source, f"wrong download source: {route}")
             require(html.get("data-android-available") == "true", f"Android disabled: {route}")
-            require(html.get("data-android-url") == ANDROID, f"wrong Android destination: {route}")
-            require(html.get("data-ios-url", "").startswith(IOS), f"wrong Apple destination: {route}")
-            if source in CAMPAIGNS:
-                query = parse_qs(urlsplit(html.get("data-ios-url", "")).query)
-                require(query.get("ct") == [f"Arenetto {CAMPAIGNS[source]}"], f"Apple attribution changed: {route}")
             require(any(a.get("src", "").endswith("assets/download.js") for a in document.attrs("script")), f"missing smart router: {route}")
             require(any("data-android-status" in a and a.get("aria-live") == "polite" for _, a in document.elements), f"missing download status: {route}")
 

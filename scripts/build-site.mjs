@@ -20,8 +20,25 @@ const image = (file, alt, width = 1600, height = 900, extra = '') => {
   return `<img src="/assets/images/${file}" ${responsive} alt="${esc(alt)}" width="${width}" height="${height}" ${extra}>`;
 };
 
-function badges(c) {
-  return `<div class="store-badges"><a data-store="ios" href="${stores.ios}" aria-label="${esc(c.iosLabel)}">${image('app-store-badge.svg', c.iosLabel, 120, 40)}</a><a data-store="android" href="${stores.android}" aria-label="${esc(c.androidLabel)}">${image(c.lang === 'es' ? 'google-play-badge-es.png' : 'google-play-badge.png', c.androidLabel, 646, 250)}</a></div>`;
+function storeLinks(c, source) {
+  const socialName = campaigns[source];
+  const campaign = `arenetto_web_${c.lang}`;
+  const token = socialName ? `Arenetto ${socialName}` : campaign;
+  const ios = `${stores.ios}?pt=129182357&ct=${encodeURIComponent(token)}&mt=8`;
+  const android = new URL(stores.android);
+  const tags = new URLSearchParams({
+    utm_source: socialName ? source : 'arenetto.app',
+    utm_medium: socialName ? 'social' : 'referral',
+    utm_campaign: socialName ? 'arenetto_download' : campaign,
+  });
+  for (const [key, value] of tags) android.searchParams.set(key, value);
+  android.searchParams.set('referrer', tags.toString());
+  return {ios, android: android.href};
+}
+
+function badges(c, source) {
+  const links = storeLinks(c, source);
+  return `<div class="store-badges"><a data-store="ios" href="${esc(links.ios)}" aria-label="${esc(c.iosLabel)}">${image('app-store-badge.svg', c.iosLabel, 120, 40)}</a><a data-store="android" href="${esc(links.android)}" aria-label="${esc(c.androidLabel)}">${image(c.lang === 'es' ? 'google-play-badge-es.png' : 'google-play-badge.png', c.androidLabel, 646, 250)}</a></div>`;
 }
 
 function pageSchema(c, title, description, path, isAbout) {
@@ -124,15 +141,15 @@ function policy(c, page) {
 }
 
 function downloadPage(c, source = 'download') {
-  return `${header(c,false,'download')}<main class="standalone-download container" id="main-content"><p class="eyebrow">ARENETTO / ${source.toUpperCase()}</p><h1>${esc(c.downloadTitle)}</h1><p>${esc(c.downloadText)}</p>${badges(c)}<p data-android-status role="status" aria-live="polite">${esc(c.androidStatus)}</p><p data-embedded-browser-note hidden>${esc(c.downloadEmbedded)}</p><p>${esc(c.free)}</p><a class="text-link" href="${c.path}">${esc(c.home)} ${arrow}</a></main>${footer(c)}<script src="${source==='download'?(c.lang==='es'?'../../':'../'):'../'}assets/download.js" defer></script>`;
+  return `${header(c,false,'download')}<main class="standalone-download container" id="main-content"><p class="eyebrow">ARENETTO / ${source.toUpperCase()}</p><h1>${esc(c.downloadTitle)}</h1><p>${esc(c.downloadText)}</p>${badges(c, source)}<p data-android-status role="status" aria-live="polite">${esc(c.androidStatus)}</p><p data-embedded-browser-note hidden>${esc(c.downloadEmbedded)}</p><p>${esc(c.free)}</p><a class="text-link" href="${c.path}">${esc(c.home)} ${arrow}</a></main>${footer(c)}<script src="${source==='download'?(c.lang==='es'?'../../':'../'):'../'}assets/download.js" defer></script>`;
 }
 
 function save(path, c, body, options = {}) {
   const {title, description, noindex, downloadSource} = options;
   let attrs = `lang="${c.lang}"`;
   if (downloadSource) {
-    const campaign = downloadSource === 'download' ? stores.ios : `${stores.ios}?pt=129182357&ct=${encodeURIComponent(`Arenetto ${campaigns[downloadSource]}`)}&mt=8`;
-    attrs += ` data-download-source="${downloadSource}" data-android-available="true" data-ios-url="${esc(campaign)}" data-android-url="${esc(stores.android)}" data-android-available-caption="${esc(c.androidLabel)}" data-android-available-status="${esc(c.androidStatus)}" data-android-aria-label="${esc(c.androidLabel)}"`;
+    const links = storeLinks(c, downloadSource);
+    attrs += ` data-download-source="${downloadSource}" data-android-available="true" data-ios-url="${esc(links.ios)}" data-android-url="${esc(links.android)}" data-android-available-caption="${esc(c.androidLabel)}" data-android-available-status="${esc(c.androidStatus)}" data-android-aria-label="${esc(c.androidLabel)}"`;
   }
   const target = resolve(root,path==='404.html'?path:`${path.replace(/^\//,'')}index.html`);
   mkdirSync(resolve(target,'..'),{recursive:true});
