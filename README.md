@@ -23,7 +23,7 @@ generated `index.html` files directly; regenerate them from their content and
 templates. `content/legal.json` preserves the published policy and support text;
 changes to that text require their own deliberate review.
 
-The checks cover all 21 route documents, local assets/anchors, metadata,
+The checks cover all 23 route documents, local assets/anchors, metadata,
 English/Spanish alternate URLs, source-faithful policy text, JSON-LD, font
 licenses, campaign attribution, no-JavaScript fallbacks, family selection,
 video lifecycle and device-aware download behavior.
@@ -34,6 +34,13 @@ in `sitemap.xml` and the independent route checks in `scripts/check-site.py`.
 The exercises reference G–C–F middle-row buttons 13–15 and the G/D bass
 pair in the released pitch maps. Review these and the song catalog when updating
 the examples.
+
+The song guide comes from `content/songbook.json`. Verify it with
+`python3 -B scripts/check-product.py ../digitalAccordion` before publication.
+The ten-button instrument at `/online-accordion/` and `/es/acordeon-virtual/`
+uses the G–C–F note pairs in `content/online.mjs`. Its Web Audio reeds are
+synthesized locally by `assets/online.js` after interaction. No recordings,
+microphone permissions or third-party audio services are needed.
 
 ## Search and AI discovery
 

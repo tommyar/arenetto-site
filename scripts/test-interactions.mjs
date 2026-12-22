@@ -135,3 +135,53 @@ test('localized status initializes after DOM readiness', () => {
   assert.equal(p.status.textContent,undefined); p.document.fire('DOMContentLoaded');
   assert.equal(p.status.textContent,'Disponible'); assert.equal(p.google.getAttribute('aria-label'),'Google Play');
 });
+
+test('online accordion sustains shared notes, reverses bellows and silences cancelled input', () => {
+  const window = new Element(), document = new Element(), box = new Element();
+  const buttons = ['A', 'S'].map((key, i) => {
+    const button = new Element();
+    button.dataset = {key, pitches:i ? '64,65' : '60,62'};
+    button.nodes = {strong:new Element()};
+    button.setPointerCapture = () => {};
+    return button;
+  });
+  const controls = [new Element(), new Element()];
+  const input = new Element();
+  input.checked = true;
+  document.documentElement = {lang:'en'};
+  document.nodes = {'.reed-box':box, '#audio-notice':new Element()};
+  box.nodes = {input, '#silence':new Element()};
+  box.querySelectorAll = selector => selector === '[data-key]' ? buttons : controls;
+  const playing = new Set();
+  window.AudioContext = class {
+    currentTime = 0;
+    state = 'running';
+    createPeriodicWave() {}
+    createDynamicsCompressor() { return {connect(){}}; }
+    createGain() {
+      return {connect(){}, gain:{setValueAtTime(){}, linearRampToValueAtTime(){}, setTargetAtTime(){}}};
+    }
+    createOscillator() {
+      return {frequency:{},detune:{},connect(){},setPeriodicWave(){},
+        start(){playing.add(this);},stop(){playing.delete(this);}};
+    }
+  };
+  runInNewContext(readFileSync(resolve(root,'assets/online.js'),'utf8'), {window,document});
+  window.fire('keydown',{key:'a'});
+  buttons[0].fire('pointerdown',{button:0,pointerId:1});
+  assert.equal(playing.size,2);
+  window.fire('keyup',{key:'a'});
+  assert.equal(playing.size,2);
+  controls[1].fire('click');
+  assert.equal(buttons[0].nodes.strong.textContent,'D');
+  assert.equal(playing.size,2);
+  assert.ok([...playing].every(reed=>Math.abs(reed.frequency.value-293.665)<.01));
+  window.fire('keydown',{key:'s'});
+  assert.equal(playing.size,4);
+  buttons[0].fire('pointercancel',{pointerId:1});
+  buttons[0].fire('lostpointercapture',{pointerId:1});
+  assert.equal(playing.size,2);
+  window.fire('blur');
+  assert.equal(playing.size,0);
+  assert.ok(buttons.every(button=>button.attrs['aria-pressed']==='false'));
+});

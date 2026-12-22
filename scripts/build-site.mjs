@@ -1,3 +1,4 @@
+import { online, keyboard } from '../content/online.mjs';
 import { chapters } from '../content/chapters.mjs';
 import { mkdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { resolve } from 'node:path';
@@ -77,28 +78,40 @@ function pageSchema(c, title, description, path, isAbout) {
     app.description = c.description;
     app.featureList = c.practice.steps.map(step => step.text);
   }
+  if (path === online[c.lang].path) {
+    const demo = { '@id': origin + path + '#instrument' };
+    const page = schema['@graph'].find(node => node['@type'] === 'WebPage');
+    page.mainEntity = demo;
+    page.mentions = application;
+    schema['@graph'].push({
+      '@type': 'WebApplication', ...demo, url: origin + path, name: online[c.lang].heading,
+      description, inLanguage: c.lang, isAccessibleForFree: true, browserRequirements: 'JavaScript, Web Audio',
+      applicationCategory: 'MultimediaApplication', publisher: organization,
+    });
+  }
   return schema;
 }
 
+const guides = {...chapters, online};
 const chapterPaths = new Map();
-for (const [name, versions] of Object.entries(chapters)) {
+for (const [name, versions] of Object.entries(guides)) {
   for (const chapter of Object.values(versions)) chapterPaths.set(chapter.path, {name, versions});
 }
 
 function head(c, title = c.title, description = c.description, path = c.path, noindex = false) {
   const chapter = chapterPaths.get(path);
-  const preview = chapter?.name ?? 'norteno';
+  const preview = chapter?.name === 'vallenato' ? 'vallenato' : 'norteno';
   const counterpart = chapter ? alternatePath(c, chapter.name) : c.lang === 'es' ? path.replace(/^\/es\//, '/') : `/es${path}`;
   const isAbout = path === `${c.path}about/`;
   const schema = path === c.path || isAbout || chapter ? pageSchema(c, title, description, path, isAbout) : null;
   return `<meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><meta name="theme-color" content="#111311"><title>${esc(title)}</title><meta name="description" content="${esc(description)}">${isAbout ? '' : '<meta name="apple-itunes-app" content="app-id=6791795300">'}${noindex ? '<meta name="robots" content="noindex">' : `<link rel="canonical" href="https://arenetto.app${path}"><link rel="alternate" hreflang="${c.lang}" href="https://arenetto.app${path}"><link rel="alternate" hreflang="${c.lang==='es'?'en':'es'}" href="https://arenetto.app${counterpart}"><link rel="alternate" hreflang="x-default" href="https://arenetto.app${chapter?.versions.en.path ?? path.replace(/^\/es\//,'/')}">`}${chapter ? `<meta property="og:locale" content="${c.lang === 'es' ? (chapter.name === 'vallenato' ? 'es_CO' : 'es_MX') : 'en_US'}">` : ''}<meta property="og:type" content="website"><meta property="og:title" content="${esc(title)}"><meta property="og:description" content="${esc(description)}"><meta property="og:url" content="https://arenetto.app${path}"><meta property="og:image" content="https://arenetto.app/assets/images/phone-${preview}.jpg"><meta name="twitter:card" content="summary_large_image"><meta name="twitter:title" content="${esc(title)}"><meta name="twitter:description" content="${esc(description)}"><meta name="twitter:image" content="https://arenetto.app/assets/images/phone-${preview}.jpg"><link rel="icon" href="/assets/images/app-icon.png"><link rel="preload" href="/assets/fonts/cormorant-regular.woff2" as="font" type="font/woff2" crossorigin><link rel="stylesheet" href="/assets/arenetto.css">${schema ? `<script type="application/ld+json">${JSON.stringify(schema)}</script>`:''}`;
 }
 
-const alternatePath = (c, page) => chapters[page]?.[c.lang === 'es' ? 'en' : 'es'].path ?? (page ? `${c.other}${page}/` : c.other);
+const alternatePath = (c, page) => guides[page]?.[c.lang === 'es' ? 'en' : 'es'].path ?? (page ? `${c.other}${page}/` : c.other);
 
 function header(c, home = true, page = '') {
   const other = alternatePath(c, page);
-  const download = page === 'about' ? '' : `<a class="button button-small" href="${home || chapters[page] ? '' : c.path}#download">${esc(c.download)} ${arrow}</a>`;
+  const download = page === 'about' ? '' : `<a class="button button-small" href="${home || guides[page] ? '' : c.path}#download">${esc(c.download)} ${arrow}</a>`;
   return `<a class="skip-link" href="#main-content">${esc(c.skip)}</a><header class="site-header"><div class="container header-inner"><a class="wordmark" href="${c.path}" aria-label="Arenetto"><span class="brand-symbol" aria-hidden="true">✣</span> ARENETTO</a><nav class="main-nav" aria-label="${esc(c.navLabel)}"><a href="${home?'':c.path}#instrument">${esc(c.nav[0])}</a><a href="${home?'':c.path}#practice">${esc(c.practice.link)}</a><a href="${home?'':c.path}#sessions">${esc(c.nav[1])}</a><a href="${home?'':c.path}#questions">${esc(c.nav[2])}</a></nav><div class="header-actions"><a class="language-link" href="${other}" lang="${c.lang === 'es' ? 'en' : 'es'}">${esc(c.otherLabel)}</a>${download}</div></div></header>`;
 }
 
@@ -141,7 +154,7 @@ function songGuide(c) {
 
 function homepage(c) {
   return `${header(c)}<main id="main-content">
-  <section class="hero"><div class="container hero-grid"><div class="hero-copy"><p class="eyebrow"><span class="live-dot" aria-hidden="true"></span>${esc(c.eyebrow)}</p><h1>${heading(c.hero)}</h1><p class="hero-intro">${esc(c.intro)}</p>${badges(c)}<p class="hero-trust">${esc(c.free)}</p><a class="text-button hero-demo" href="https://www.youtube.com/watch?v=${heroVideo}" target="_blank" rel="noopener noreferrer" data-video="${heroVideo}" data-video-title="${esc(c.hear)}">${play} ${esc(c.hear)} <span aria-hidden="true">→</span></a></div><figure class="hero-instrument"><div class="instrument-frame">${image('phone-norteno.jpg',c.heroAlt,1600,900,'fetchpriority="high"')}</div><figcaption><span class="caption-line"></span>${esc(c.heroCaption)}</figcaption><span class="hero-script" aria-hidden="true">Arenetto</span></figure></div><div class="container hero-facts">${[0,2,4].map(i=>`<div><strong>${esc(c.proof[i])}</strong><span>${esc(c.proof[i+1])}</span></div>`).join('')}<span class="landscape-mark" aria-hidden="true">✣</span></div></section>
+  <section class="hero"><div class="container hero-grid"><div class="hero-copy"><p class="eyebrow"><span class="live-dot" aria-hidden="true"></span>${esc(c.eyebrow)}</p><h1>${heading(c.hero)}</h1><p class="hero-intro">${esc(c.intro)}</p>${badges(c)}<p class="hero-trust">${esc(c.free)}</p><p class="mac-download"><a href="${esc(storeLinks(c).ios)}">${esc(c.mac)} ↗</a> ${esc(c.macInput)}</p><div class="hero-links"><a class="text-button" href="${online[c.lang].path}">${esc(online[c.lang].link)} →</a><a class="text-button hero-demo" href="https://www.youtube.com/watch?v=${heroVideo}" target="_blank" rel="noopener noreferrer" data-video="${heroVideo}" data-video-title="${esc(c.hear)}">${play} ${esc(c.hear)} <span aria-hidden="true">→</span></a></div></div><figure class="hero-instrument"><div class="instrument-frame">${image('phone-norteno.jpg',c.heroAlt,1600,900,'fetchpriority="high"')}</div><figcaption><span class="caption-line"></span>${esc(c.heroCaption)}</figcaption><span class="hero-script" aria-hidden="true">Arenetto</span></figure></div><div class="container hero-facts">${[0,2,4].map(i=>`<div><strong>${esc(c.proof[i])}</strong><span>${esc(c.proof[i+1])}</span></div>`).join('')}<span class="landscape-mark" aria-hidden="true">✣</span></div></section>
   <section class="instrument-section section" id="instrument"><div class="container"><div class="section-heading"><div><p class="eyebrow">${esc(c.instrumentEye)}</p><h2>${heading(c.instrumentTitle)}</h2></div><p>${esc(c.instrumentIntro)}</p></div><div class="family-tabs" role="group" aria-label="${esc(c.familyLabel)}" hidden><button id="tab-norteno" class="family-tab" aria-pressed="true" aria-controls="family-norteno" data-family="norteno">Norteño</button><button id="tab-vallenato" class="family-tab" aria-pressed="false" aria-controls="family-vallenato" data-family="vallenato">Vallenato</button></div>${family(c,'norteno')}${family(c,'vallenato')}</div></section>
   <section class="playing-section section"><div class="container"><div class="section-heading"><div><p class="eyebrow">${esc(c.playingEye)}</p><h2>${heading(c.playingTitle)}</h2></div></div><div class="playing-grid">${c.playing.map((p,i)=>`<article><span class="step-number">0${i+1}</span><h3>${esc(p.title)}</h3><p>${esc(p.text)}</p></article>`).join('')}</div></div></section>
   <section class="tablet-section section"><div class="container tablet-grid"><div class="tablet-copy"><p class="eyebrow">${esc(c.tabletEye)}</p><h2>${heading(c.tabletTitle)}</h2><p>${esc(c.tabletText)}</p><ul class="feature-list"><li>${esc(c.labels)}</li><li>${esc(c.layouts)}</li><li>${esc(c.tabletPresets)}</li></ul></div><figure class="tablet-visual">${image('tablet-norteno.jpg',c.tabletAlt,1400,965,'loading="lazy"')}<figcaption>${esc(c.tabletCaption)}</figcaption></figure></div></section>
@@ -201,6 +214,7 @@ function save(path, c, body, options = {}) {
 
 for (const c of Object.values(copy)) {
   save(c.path,c,homepage(c));
+  save(online[c.lang].path, c, onlinePage(c, online[c.lang]), online[c.lang]);
   for (const [name, versions] of Object.entries(chapters)) {
     const page = versions[c.lang];
     save(page.path, c, instrumentChapter(c, name, page), page);
@@ -239,12 +253,12 @@ function instrumentChapter(c, name, page) {
   return `${header(c,false,name)}<main id="main-content" class="chapter ${name}">
   <section class="container chapter-opening">
     <div><p class="eyebrow">Arenetto · ${es ? 'Acordeón de botones' : 'Button accordion'}</p>
-      <h1>${heading(page.heading)}</h1><p>${esc(page.lead)}</p>
+      <h1>${heading(page.heading)}</h1><h2>${esc(page.question)}</h2><p>${esc(page.lead)}</p>
       <a class="text-button" href="#performance">${play} ${esc(performance.title)}</a></div>
     <figure>${image('phone-'+name+'.jpg',family.alt,1600,900,'fetchpriority="high"')}<figcaption>${esc(page.caption)}</figcaption></figure>
   </section>
   <section class="chapter-paper"><div class="container chapter-pair">
-    <div>${phrase(es?'Primera escucha':'First listen',page.ear)}${paragraphs(page.start,page.listen)}</div>
+    <div>${phrase(es?'Primera escucha':'First listen',page.ear)}${paragraphs(page.start,page.listen)}${pulse ? '' : `<a class="try-online" href="${online[c.lang].path}">${esc(online[c.lang].link)} →</a>`}</div>
     ${pulse || voices}${pulse ? detail : ''}
   </div></section>
   <section class="container chapter-pair chapter-setup">
@@ -259,4 +273,36 @@ function instrumentChapter(c, name, page) {
   </div></section>
   ${downloadSection(c)}
   </main>${footer(c,name)}${videoPlayer(c)}`;
+}
+
+function onlinePage(c, page) {
+  const controls = [page.push, page.pull].map((label, i) =>
+    `<button type="button" data-direction="${i}" aria-pressed="${!i}">${esc(label)}</button>`).join('');
+  const board = keyboard.map(row => `<div class="pearl-row">${row.map(([key,push,pull]) =>
+    `<button type="button" data-key="${key}" data-pitches="${push},${pull}" aria-pressed="false"><strong></strong><kbd>${key}</kbd></button>`
+  ).join('')}</div>`).join('');
+  return `${header(c,false,'online')}<main id="main-content" class="online">
+    <section class="container studio">
+      <div class="studio-copy">
+        <p class="eyebrow">Arenetto · ${esc(page.tuning)}</p>
+        <h1>${esc(page.heading)}</h1>
+        <p>${esc(page.intro)}</p>
+        <a class="text-button" href="#exercise">${esc(page.exercise)} ↓</a>
+      </div>
+      <p id="audio-notice" role="status">${esc(page.unavailable)}</p>
+      <div class="reed-box" hidden>
+        <div class="bellows" role="group" aria-label="${esc(page.direction)}">${controls}</div>
+        <div class="pearl-board">${board}</div>
+        <div class="studio-options"><label><input type="checkbox" checked> ${esc(page.keys)}</label>
+          <button type="button" id="silence">${esc(page.stop)}</button></div>
+      </div>
+    </section>
+    <section class="studio-lesson" id="exercise"><div class="container">
+      <div><h2>${esc(page.exercise)}</h2><p>${esc(page.first)}</p><p>${esc(page.second)}</p>
+        <a href="${chapters.norteno[c.lang].path}">${esc(page.learn)} →</a></div>
+      <div><h2>${esc(page.guide)}</h2><p>${esc(page.scope)}</p>
+        <a href="${c.path}#songbook">${esc(c.practice.link)} →</a></div>
+    </div></section>
+    ${downloadSection(c)}
+  </main>${footer(c,'online')}<script src="/assets/arenetto.js" defer></script><script src="/assets/online.js" defer></script>`;
 }

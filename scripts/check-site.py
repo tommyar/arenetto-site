@@ -20,7 +20,10 @@ PUBLIC = [f"{prefix}{page}" for prefix in ("", "es/") for page in
 CHAPTERS = {f"{prefix}{name}/index.html": (en, es)
             for en, es in [("norteno-accordion", "acordeon-norteno"), ("vallenato-accordion", "acordeon-vallenato")]
             for prefix, name in [("", en), ("es/", es)]}
-PUBLIC.extend(CHAPTERS)
+ONLINE = {"online-accordion/index.html": ("online-accordion", "acordeon-virtual"),
+          "es/acordeon-virtual/index.html": ("online-accordion", "acordeon-virtual")}
+GUIDES = {**CHAPTERS, **ONLINE}
+PUBLIC.extend(GUIDES)
 ROUTES = PUBLIC + [f"{source}/index.html" for source in CAMPAIGNS] + ["404.html"]
 
 
@@ -151,17 +154,22 @@ def main():
             english_path = url_path.removeprefix("/es") if lang == "es" else url_path
             expected_alternates = {"en": HOST + english_path, "es": HOST + "/es" + english_path,
                                    "x-default": HOST + english_path}
-            if route in CHAPTERS:
-                en, es = CHAPTERS[route]
+            if route in GUIDES:
+                en, es = GUIDES[route]
                 expected_alternates = {"en": f"{HOST}/{en}/", "es": f"{HOST}/es/{es}/", "x-default": f"{HOST}/{en}/"}
-                family = en.split("-")[0]
+                family = "norteno" if route in ONLINE else en.split("-")[0]
                 require(meta.get("og:url") == HOST + url_path and meta.get("og:title")
                         and meta.get("og:description") == meta["description"]
                         and meta.get("og:image") == f"{HOST}/assets/images/phone-{family}.jpg",
                         f"wrong chapter preview: {route}")
-                detail = "phone-bass" if family == "vallenato" else "phone-four-row"
-                require(sum(a.get("src") == f"/assets/images/{detail}.jpg" and a.get("loading") == "lazy"
-                            for a in document.attrs("img")) == 1, f"missing chapter capture: {route}")
+                if route in ONLINE:
+                    require(len([a for a in document.attrs("button") if "data-key" in a]) == 10
+                            and any(a.get("src") == "/assets/online.js" for a in document.attrs("script")),
+                            f"missing playable instrument: {route}")
+                else:
+                    detail = "phone-bass" if family == "vallenato" else "phone-four-row"
+                    require(sum(a.get("src") == f"/assets/images/{detail}.jpg" and a.get("loading") == "lazy"
+                                for a in document.attrs("img")) == 1, f"missing chapter capture: {route}")
                 other = f"/{en}/" if lang == "es" else f"/es/{es}/"
                 require(sum(a.get("href") == other for a in document.attrs("a")) == 2, f"language links: {route}")
                 require(any(a.get("href") == "#download" for a in document.attrs("a")), f"download link: {route}")
@@ -169,7 +177,7 @@ def main():
                     == expected_alternates, f"unexpected bilingual alternates: {route}")
 
         is_home = route in ("index.html", "es/index.html")
-        if is_home or is_about or route in CHAPTERS:
+        if is_home or is_about or route in GUIDES:
             require(len(document.jsonld) == 1, f"expected one schema graph: {route}")
             graph = document.jsonld[0].get("@graph", []) if document.jsonld else []
             app = next((x for x in graph if x.get("@type") == "SoftwareApplication"), {})
@@ -185,7 +193,13 @@ def main():
                     and app.get("creator") == person_id, f"wrong creator entity: {route}")
             page_type = "AboutPage" if is_about else "WebPage"
             page = next((node for node in graph if node.get("@type") == page_type), {})
-            require(page.get("mainEntity") == (person_id if is_about else app_id)
+            entity = person_id if is_about else app_id
+            if route in ONLINE:
+                entity = {"@id": HOST + url_path + "#instrument"}
+                require(any(node.get("@type") == "WebApplication" and node.get("@id") == entity["@id"]
+                            and node.get("description") == meta["description"] for node in graph),
+                        f"wrong web instrument entity: {route}")
+            require(page.get("mainEntity") == entity
                     and page.get("inLanguage") == lang and page.get("url") == HOST + url_path
                     and page.get("@id") == HOST + url_path + "#webpage",
                     f"wrong localized page entity: {route}")
@@ -234,7 +248,11 @@ def main():
             require(all(f"'{a['data-video']}'" in presentation for a in videos), f"video missing from allowed player identities: {route}")
             panels = [a for _, a in document.elements if a.get("id", "").startswith("family-")]
             require(len(panels) == 2 and all("hidden" not in a for a in panels), f"no-JS family content missing: {route}")
-            require(len(document.attrs("details")) == 6, f"FAQ count changed: {route}")
+            require(len(document.attrs("details")) >= 7, f"missing player questions: {route}")
+            demo = "/es/acordeon-virtual/" if lang == "es" else "/online-accordion/"
+            require(any(a.get("href") == demo for a in document.attrs("a")), f"missing demo link: {route}")
+            require(any(a.get("href") == f"{IOS}?pt=129182357&ct=arenetto_web_{lang}&mt=8" and "data-store" not in a
+                        for a in document.attrs("a")), f"missing Mac campaign link: {route}")
             reviews = [a for a in document.attrs("figure") if a.get("class") == "review"]
             require(bool(reviews) and len(document.attrs("blockquote")) == len(reviews), f"review quotation missing: {route}")
             review_ids = [a.get("data-review-id") for a in reviews]
@@ -266,10 +284,10 @@ def main():
         is_download = "download/" in route or source in CAMPAIGNS
         qr_images = [img.get("src") for img in document.attrs("img") if "download-qr" in img.get("class", "").split()]
         qr_count = {"index.html": 2, "es/index.html": 2, "download/index.html": 1, "es/download/index.html": 1}
-        require(qr_images == [f"/assets/images/download-{lang}.png"] * qr_count.get(route, int(route in CHAPTERS)),
+        require(qr_images == [f"/assets/images/download-{lang}.png"] * qr_count.get(route, int(route in GUIDES)),
                 f"wrong download QR placement or language: {route}")
         badges = [a for a in document.attrs("a") if a.get("data-store")]
-        if is_download or is_home or route in CHAPTERS:
+        if is_download or is_home or route in GUIDES:
             lang = "es" if route.startswith("es/") else "en"
             campaign = f"arenetto_web_{lang}"
             social = source in CAMPAIGNS
