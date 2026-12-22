@@ -216,8 +216,14 @@ def main():
                     f"expected a complete, text-only static biography: {route}")
 
         if is_home:
+            songs = json.loads((ROOT / "content/songbook.json").read_text())
+            require(any(a.get("id") == "songbook" for a in document.attrs("section"))
+                    and all(song["title"] in document.text for song in songs), f"incomplete song guide: {route}")
+            require(app.get("description") == meta["description"] and len(app.get("featureList", [])) == 3
+                    and all(step in document.text for step in app["featureList"]), f"practice schema mismatch: {route}")
             for en, es in set(CHAPTERS.values()):
                 chapter = f"/es/{es}/" if lang == "es" else f"/{en}/"
+                require(any(a.get("href") == chapter + "#song" for a in document.attrs("a")), f"missing exercise {chapter}")
                 require(any(a.get("href") == chapter for a in document.attrs("a")), f"missing chapter {chapter}")
             require(any(a.get("id") == "practice" and "hidden" not in a for a in document.attrs("section")),
                     f"missing static practice section: {route}")

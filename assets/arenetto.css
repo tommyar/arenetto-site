@@ -283,3 +283,14 @@ figcaption{font-size:10px;color:var(--muted)}
 .chapter-detail{grid-column:1/-1;justify-self:center;width:min(100%,880px)}
 .chapter-detail img{width:100%;border-radius:4%/9%}
 .chapter-paper .chapter-detail figcaption{color:#53564d}
+
+#songbook{margin-top:56px}
+#songbook h3{font:500 clamp(30px,3vw,42px)/1.15 var(--display)}
+#songbook p{margin:12px 0 28px;font-size:14px;color:var(--muted)}
+.song-groups{display:grid;grid-template-columns:repeat(3,1fr);gap:32px 6%;font-size:14px}
+.song-groups h4{color:var(--gold);font-weight:600;margin-bottom:10px}
+.song-groups ul{list-style:none;margin:0;padding:0}
+.song-groups li{display:flex;justify-content:space-between;gap:12px;padding:8px 0;border-top:1px solid var(--line)}
+.song-groups li span+span{white-space:nowrap;color:var(--muted)}
+.song-groups a{display:inline-block;padding:12px 0;color:var(--gold);text-decoration:underline;text-underline-offset:4px}
+@media(max-width:960px){.song-groups{grid-template-columns:1fr}}

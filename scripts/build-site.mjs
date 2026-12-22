@@ -4,6 +4,7 @@ import { resolve } from 'node:path';
 import { copy, creator, creatorLinkedIn, stores, social, performances, reviews } from '../content/site.mjs';
 
 const root = resolve(import.meta.dirname, '..');
+const songs = JSON.parse(readFileSync(resolve(root, 'content/songbook.json'), 'utf8'));
 const legal = JSON.parse(readFileSync(resolve(root, 'content/legal.json'), 'utf8'));
 const websitePrivacy = JSON.parse(readFileSync(resolve(root, 'content/website-privacy.json'), 'utf8'));
 const esc = value => String(value).replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
@@ -71,6 +72,11 @@ function pageSchema(c, title, description, path, isAbout) {
         offers: { '@type': 'Offer', price: 0, priceCurrency: 'USD' }, publisher: organization, creator: person },
     ],
   };
+  if (path === c.path) {
+    const app = schema['@graph'].find(node => node['@type'] === 'SoftwareApplication');
+    app.description = c.description;
+    app.featureList = c.practice.steps.map(step => step.text);
+  }
   return schema;
 }
 
@@ -113,6 +119,26 @@ function review(c, r) {
   return `<figure class="review" data-review-id="${esc(r.id)}" data-review-store="${esc(r.store)}"><span class="stars" role="img" aria-label="${r.rating} / 5">${'★'.repeat(r.rating)}</span><blockquote lang="${c.lang}">“${esc(quote)}”</blockquote>${translated ? `<p class="review-translation">${esc(c.translated)}</p><p class="review-original" lang="${esc(r.language)}"><span lang="${c.lang}">${esc(c.original)}</span>“${esc(r.quote)}”</p>` : ''}<figcaption><strong>${esc(r.author)}</strong><a href="${esc(r.url)}" target="_blank" rel="noopener noreferrer" aria-label="${esc(c.reviewSource)} — ${esc(r.author)} (${esc(r.store)})">${esc(r.store)}${country} ${arrow}</a></figcaption></figure>`;
 }
 
+const notes = {A:'La', B:'Si', C:'Do', D:'Re', E:'Mi', F:'Fa', G:'Sol'};
+
+function songGuide(c) {
+  const es = c.lang === 'es';
+  const groups = Object.groupBy(songs, song => song.family + '/' + song.tuning);
+  const columns = Object.values(groups).map(group => {
+    const {family, tuning} = group[0];
+    const name = c[family].title;
+    const label = es ? tuning.replace(/[A-G]/g, n => notes[n]) : tuning;
+    const rows = group.map(song => `<li><span>${esc(song.title)}</span><span>${song.buttons} ${es ? 'botones' : 'buttons'}</span></li>`).join('');
+    const chapter = chapters[family][c.lang];
+    const lesson = group.some(song => song.title === chapter.song)
+      ? `<a href="${chapter.path}#song">${es ? 'Cómo practicar' : 'How to practice'} ${esc(chapter.song)} <span aria-hidden="true">→</span></a>` : '';
+    return `<div><h4>${esc(name)} · ${esc(label)}</h4><ul>${rows}</ul>${lesson}</div>`;
+  });
+  return `<section id="songbook" aria-labelledby="songbook-title"><h3 id="songbook-title">${es ? '¿Qué canciones puedo practicar en Arenetto?' : 'Which songs can I practice in Arenetto?'}</h3>
+    <p>${es ? 'El cancionero incluye pasajes de canciones. Busca tu afinación y consulta cuántos botones usa cada pasaje.' : 'The songbook includes short passages. Find your tuning below and check how many buttons each passage uses.'}</p>
+    <div class="song-groups">${columns.join('')}</div></section>`;
+}
+
 function homepage(c) {
   return `${header(c)}<main id="main-content">
   <section class="hero"><div class="container hero-grid"><div class="hero-copy"><p class="eyebrow"><span class="live-dot" aria-hidden="true"></span>${esc(c.eyebrow)}</p><h1>${heading(c.hero)}</h1><p class="hero-intro">${esc(c.intro)}</p>${badges(c)}<p class="hero-trust">${esc(c.free)}</p><a class="text-button hero-demo" href="https://www.youtube.com/watch?v=${heroVideo}" target="_blank" rel="noopener noreferrer" data-video="${heroVideo}" data-video-title="${esc(c.hear)}">${play} ${esc(c.hear)} <span aria-hidden="true">→</span></a></div><figure class="hero-instrument"><div class="instrument-frame">${image('phone-norteno.jpg',c.heroAlt,1600,900,'fetchpriority="high"')}</div><figcaption><span class="caption-line"></span>${esc(c.heroCaption)}</figcaption><span class="hero-script" aria-hidden="true">Arenetto</span></figure></div><div class="container hero-facts">${[0,2,4].map(i=>`<div><strong>${esc(c.proof[i])}</strong><span>${esc(c.proof[i+1])}</span></div>`).join('')}<span class="landscape-mark" aria-hidden="true">✣</span></div></section>
@@ -122,6 +148,7 @@ function homepage(c) {
   <section class="playing-section section" id="practice" aria-labelledby="practice-title"><div class="container">
     <div class="section-heading"><h2 id="practice-title">${esc(c.practice.title)}</h2><p>${esc(c.practice.intro)}</p></div>
     <div class="playing-grid practice-grid">${c.practice.steps.map(step => `<article><h3>${esc(step.title)}</h3><p>${esc(step.text)}</p></article>`).join('')}</div>
+    ${songGuide(c)}
   </div></section>
   <section class="sessions-section section" id="sessions"><div class="container"><div class="section-heading"><div><p class="eyebrow">${esc(c.sessionsEye)}</p><h2>${heading(c.sessionsTitle)}</h2></div><p>${esc(c.sessionsText)}</p></div><div class="sessions-grid">${performances.map((v,i)=>`<article class="session-card"><a class="session-poster" href="https://www.youtube.com/shorts/${v.id}" target="_blank" rel="noopener noreferrer" data-video="${v.id}" data-video-title="${esc(v.title)}" aria-label="${esc(c.playVideo)} ${esc(v.title)}">${image(v.image, `${v.title} — ${v.creator}`,600,1067,'loading="lazy"')}<span class="session-tag">${esc(v.genre)}</span><span class="play-circle">${play}</span><span class="session-index">0${i+1}</span></a><div class="session-caption"><div><h3>${esc(v.title)}</h3><p>${esc(v.creator)}</p></div><a href="https://www.youtube.com/shorts/${v.id}" target="_blank" rel="noopener noreferrer" aria-label="${esc(c.youtube)}: ${esc(v.title)}">${arrow}</a></div></article>`).join('')}</div><div class="social-row"><p>${esc(c.socialInvite)}</p><div aria-label="${esc(c.socialHeading)}">${social.map(s=>`<a href="${s.url}" target="_blank" rel="noopener noreferrer">${s.name} ${arrow}</a>`).join('')}</div></div></div></section>
   <section class="reviews-section section" id="reviews"><div class="container"><div class="section-heading"><div><p class="eyebrow">${esc(c.reviewEye)}</p><h2>${heading(c.reviewTitle)}</h2></div><p>${esc(c.reviewText)}</p></div><div class="reviews-grid">${reviews.map(r=>review(c,r)).join('')}</div><p class="review-disclaimer">${esc(c.reviewDisclaimer)}</p></div></section>
@@ -198,7 +225,7 @@ function instrumentChapter(c, name, page) {
   const family = c[name];
   const performance = performances.find(v => v.genre === family.title);
   const tunings = family.features[1].split(' · ');
-  const notes = {A:'La', B:'Si', C:'Do', D:'Re', E:'Mi', F:'Fa', G:'Sol'};
+
   const paragraphs = (...lines) => lines.map(line => `<p>${esc(line)}</p>`).join('');
   const voices = `<dl>${page.rows.map(([term,body])=>`<div><dt>${esc(term)}</dt><dd>${esc(body)}</dd></div>`).join('')}</dl>`;
   const pulse = page.beats && `<div class="pulse"><ol>${page.beats.map((beat,i)=>
@@ -227,7 +254,8 @@ function instrumentChapter(c, name, page) {
   <section id="performance" class="chapter-music"><div class="container chapter-pair">
     <a class="session-poster" href="https://www.youtube.com/watch?v=${performance.id}" target="_blank" rel="noopener noreferrer" data-video="${performance.id}" data-video-title="${esc(performance.title)}" aria-label="${esc(c.playVideo)} ${esc(performance.title)}">${image(performance.image,performance.title+' · '+performance.creator,600,1067,'loading="lazy"')}<span class="play-circle">${play}</span></a>
     <div>${phrase('Arenetto Accordion · '+family.title,performance.title)}${paragraphs(page.cue)}
-      <h3>${es?'Practica':'Practice'} · ${esc(page.song)}</h3>${paragraphs(page.practice)}</div>
+      <h3 id="song">${es?'Practica':'Practice'} · ${esc(page.song)}</h3>${paragraphs(page.practice)}
+      <a class="text-button" href="${c.path}#songbook">${es ? 'Ver canciones y afinaciones' : 'Browse songs and tunings'} <span aria-hidden="true">→</span></a></div>
   </div></section>
   ${downloadSection(c)}
   </main>${footer(c,name)}${videoPlayer(c)}`;

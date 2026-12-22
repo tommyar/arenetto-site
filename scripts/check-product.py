@@ -29,7 +29,12 @@ def main():
     passages = {song["id"]: song for song in catalog}
     norte = passages.get("mi-casa-nueva-los-invasores-de-nuevo-leon", {})
     valle = passages.get("olvidala-binomio-de-oro-de-america", {})
+    guide = json.loads((Path(__file__).resolve().parents[1] / "content/songbook.json").read_text())
     checks = {
+        "Song guide titles and setups": (
+            sorted((s["title"], s["family"], s["tuning"], s["buttons"]) for s in guide),
+            sorted((s["title"], s["soundFamily"], tunings[s["tuning"]], layouts[s["layout"]])
+                   for s in catalog)),
         "Mi Casa Nueva setup": ([norte.get(k) for k in ("soundFamily", "layout", "tuning", "register")],
                                 ["norteno", "thirtyFour", "fBbEb", "clarinet"]),
         "Olvídala setup": ([valle.get(k) for k in ("soundFamily", "layout", "tuning")],
